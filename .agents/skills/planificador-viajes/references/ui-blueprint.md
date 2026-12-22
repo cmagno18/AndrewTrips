@@ -35,7 +35,16 @@ Referencia técnica basada en `bolivia_uyuni_2027.html` para mantener consistenc
 2. **Comparador de opciones (`#comparador`):**
    - De 2 a 3 tarjetas comparativas con **1 solo botón principal** (`Ver detalle completo`).
    - Toggles opcionales de ajustes (si aplican al destino).
-   - Gráfica comparativa de presupuesto total con Chart.js (`<canvas id="costChart">`).
+   - **Gráfica comparativa de presupuesto total (`<canvas id="costChart">`) en Chart.js — obligatoriamente de barras horizontales apiladas (`indexAxis: "y"`):**
+     - Misma orientación, orden de categorías y paleta exacta de `bolivia_uyuni_2027.html`:
+       1. `Vuelos` / `Vuelos Internacionales`: `#0284c7`
+       2. `Transporte` / `Transporte Interno`: `#0ea5e9`
+       3. `Hospedaje` / `Hospedaje Privado`: `#6366f1`
+       4. `Tours y Tasas` / `Tours y Entradas`: `#d97706`
+       5. `Alimentación`: `#10b981`
+     - Eje `y` apilado con etiquetas descriptivas (`font: { size: 11, weight: "600" }`), por ejemplo `Opción 1: Clásico 7D`.
+     - Eje `x` apilado con formato compacto `(val / 1e6).toFixed(1) + "M"` en COP y separador de miles en USD/moneda local.
+     - Tooltip leyendo `ctx.parsed.x`.
 3. **Validación de ventanas y aeropuertos alternos (`#analisis-rutas`):**
    - Etiqueta explícita visible indicando **"Solo vuelos (N personas)"** (o `"SOLO de vuelos"`).
    - Formato numérico uniforme en el separador de miles en toda la página.
@@ -50,7 +59,7 @@ Referencia técnica basada en `bolivia_uyuni_2027.html` para mantener consistenc
 
 - Inicia oculta (`style="display: none;"`).
 - Barra superior de detalle con botón **`Volver al Comparador`** (`#btn-back-compare`) y selector rápido de opción (`#detail-switch-1`, `#detail-switch-2`, `#detail-switch-3`).
-- Banner resumen de la opción seleccionada (`#detail-hero-card`).
+- Banner resumen de la opción seleccionada (`#detail-hero-card`) **incluyendo imagen de fondo real verificada (`<img src="${opt.img}" ...>`)** sobre gradiente de respaldo, igual que en `bolivia_uyuni_2027.html`.
 - **3 pestañas sincronizadas a la opción activa:**
   1. **`Itinerario`** (`#subtab-btn-itinerary` → `#panel-itinerary`): cuadro de vuelos con link directo (`#detail-flight-box`), cronograma día a día (`#timeline-container`), hospedajes (con tipo de habitación/baño) y sugerencias gastronómicas genéricas.
   2. **`Mapa`** (`#subtab-btn-map` → `#panel-map`): mapa Leaflet con ruta y paradas enfocables; ejecutar `map.invalidateSize()` (con breve `setTimeout`) cada vez que se activa la pestaña para evitar renderizado incompleto.
@@ -58,6 +67,6 @@ Referencia técnica basada en `bolivia_uyuni_2027.html` para mantener consistenc
 
 ## 4. Resiliencia visual y datos
 
-- Toda imagen remota debe incluir `onerror="this.style.display='none'"` sobre un contenedor con clase CSS de gradiente de respaldo (`hero-fallback`, `card-img-fallback-*`).
+- **Imágenes reales obligatorias y verificadas:** el hero principal, cada tarjeta de opción y `#detail-hero-card` deben cargar una imagen real verificada con respuesta **HTTP `200` y `Content-Type: image/*`** (validar con `check_web_app.py --check-images`; prohibido inventar URLs de memoria). Toda imagen remota debe incluir `onerror="this.style.display='none'"` sobre un contenedor con clase CSS de gradiente de respaldo (`hero-fallback`, `card-img-fallback-*`).
 - Todo enlace externo debe abrir con `target="_blank" rel="noopener noreferrer"`.
 - No inventar tarifas, horarios, coordenadas GPS ni URLs.

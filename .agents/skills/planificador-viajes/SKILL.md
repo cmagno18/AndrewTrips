@@ -41,13 +41,17 @@ description: >-
 
 **Si es un viaje nuevo:** antes de investigar o cotizar, verifica que cuentas con los 4 datos obligatorios. Si falta alguno o incumple una regla matemática, pregunta al usuario de forma concisa antes de arrancar:
 
-1. **Destino:** País o ciudad principal (y sitios obligatorios vs. sugeridos).
+1. **Destino:** País o ciudad principal.
 2. **Cantidad de personas:** Número exacto de adultos (y niños, si aplica).
 3. **Rango de fechas:** `fecha_inicio` y `fecha_fin`. Regla estricta: `fecha_fin > fecha_inicio`.
 4. **Días mínimos del viaje:** `dias_min`. Regla estricta: `1 <= dias_min <= total_dias_del_rango` (donde `total_dias_del_rango = (fecha_fin - fecha_inicio) + 1`).
 
 En la misma interacción, pregunta también por:
 5. **Cantidad de habitaciones y características:** Número de habitaciones y tipo deseado (privada o compartida, baño privado o compartido, hotel/hostal/Airbnb). Si no se especifica, **asume por defecto `ceil(pasajeros / 2)` habitaciones privadas con baño privado**.
+6. **Preferencias de sitios y alcance del destino:**
+   - Pregunta explícitamente si tiene **sitios, actividades o intereses preferidos** (playas, aventura, cultura, naturaleza, gastronomía).
+   - Si **no** indica preferencias, investiga y selecciona los sitios más icónicos y mejor valorados del destino.
+   - Si **sí** indica lugares específicos, pregunta explícitamente si desea **limitar el viaje únicamente a esos destinos/sitios** o si quiere que se le **sugieran otros destinos/sitios complementarios de la misma zona o país** que encajen logísticamente.
 
 **Opcionales recomendados (no bloqueantes):** si el usuario no los menciona, puedes preguntar brevemente (sin frenar el plan si prefiere valores estándar) por:
 - **Presupuesto objetivo** (por persona o total).
@@ -61,6 +65,7 @@ Considera también **temporada alta/baja y feriados** locales e internacionales 
 
 Ejecuta investigación paralela (usando subagentes si hay 2 o más ejes independientes) priorizando `search_web` y fuentes oficiales:
 
+0. **Investigación exhaustiva de los mejores sitios del destino/zona:** Antes de armar rutas, investiga a fondo los atractivos imprescindibles, rankings vigentes, estacionalidad (qué sí y qué no vale la pena en esas fechas) y tiempos reales de traslado. Combina esos hallazgos con las preferencias declaradas por el usuario (o con destinos complementarios si autorizó sugerencias de la misma zona/país).
 1. **Vuelos y Ventanas de Fechas:** Cotiza las fechas más económicas dentro del rango respetando `dias_min`. Compara ventanas cortas vs. completas, impacto de equipaje y al menos 1 o 2 aeropuertos alternos relevantes.
 2. **Hospedajes:** Verifica disponibilidad, calificación, ubicación, tipo de habitación/baño y precio real para la ocupación y cantidad de habitaciones exactas.
 3. **Transporte Interno, Tours y Alimentación:** Obtén tarifas oficiales de traslados locales, tours y entradas con sus enlaces. Estima alimentación de forma genérica diaria (sin forzar proveedor fijo).
@@ -77,17 +82,18 @@ Ejecuta investigación paralela (usando subagentes si hay 2 o más ejes independ
    - Mobile-first sin scroll horizontal (`overflow-x-hidden` en `body`).
    - Barra superior fija ocultable sin franja blanca (`display: none`, `padding-top: 0px`) con píldora flotante de restauración en la esquina superior derecha (`Mostrar barra`).
    - Botón visible **`Mis Viajes`** / **`Volver a Mis Viajes`** apuntando a `./index.html` tanto en la barra superior como en el hero.
-   - 2 vistas unificadas: *Comparador* (con gráfica Chart.js, cuadro **"Solo vuelos (N personas)"** con formato numérico uniforme, Auditoría Adversarial colapsada por defecto y checklist) → *Detalle* (con `Volver al Comparador`, selector rápido y pestañas `Itinerario`, `Mapa` con `invalidateSize()`, `Costos y Links`).
+   - 2 vistas unificadas: *Comparador* (con gráfica Chart.js de **barras horizontales apiladas `indexAxis: "y"`** y paleta unificada, cuadro **"Solo vuelos (N personas)"** con formato numérico uniforme, Auditoría Adversarial colapsada por defecto y checklist) → *Detalle* (con `Volver al Comparador`, banner con imagen real, selector rápido y pestañas `Itinerario`, `Mapa` con `invalidateSize()`, `Costos y Links`).
+   - **Imágenes reales verificadas:** Toda tarjeta de `index.html`, el hero del viaje y cada tarjeta/banner de opción deben incluir una **imagen real verificada con HTTP `200` y `Content-Type: image/*`** (prohibido adivinar o construir URLs de memoria sin validarlas).
 2. **Árbitro Adversarial (Auditoría Crítica):** Evalúa `v1` de forma crítica (sin elogios) sobre 4 pilares obligatorios:
    - **Veracidad y vigencia de datos:** tarifas, tasas y horarios verificados con fuentes reales y fecha explícita.
    - **Optimización real de rutas (costo-eficiencia):** evidencia numérica frente a ventanas cortas, aeropuertos alternos y transporte aéreo vs. terrestre.
    - **Funcionalidad de enlaces y solidez del plan:** enlaces reales funcionales, sumas exactas entre itinerario/mapa/costos, conexiones realistas, márgenes ante clima/retrasos y cumplimiento de habitaciones/baños.
-   - **Usabilidad mobile-first:** claridad visual, navegación intuitiva y cero errores técnicos en móvil y escritorio.
+   - **Usabilidad mobile-first:** claridad visual, navegación intuitiva, imágenes reales cargando correctamente y cero errores técnicos en móvil y escritorio.
 3. **Corrección (`v2`) y Verificación Técnica + Visual:**
    - Corrige todos los hallazgos del Árbitro hasta lograr 0 fallos.
-   - Ejecuta el validador estático y exige **0 errores**:
+   - Ejecuta el validador estático y verificación real de imágenes exigiendo **0 errores**:
      ```powershell
-     python .agents/skills/planificador-viajes/scripts/check_web_app.py <archivo>.html
+     python .agents/skills/planificador-viajes/scripts/check_web_app.py <archivo>.html --check-images
      ```
    - Realiza verificación visual real con el subagente `browser` (en viewport móvil y escritorio) comprobando 0 errores de consola y 0 scroll horizontal.
 
@@ -100,7 +106,7 @@ Consulta [index-schema.md](./references/index-schema.md) para el contrato exacto
    - **Sin barra superior (`<header>`).**
    - Selector `COP / USD` integrado en la sección del título **"Mis Viajes Planificados"**.
    - **Sin botón ni enlace al repositorio de GitHub.**
-   - Buscador, métricas dinámicas y tarjetas consistentes enlazando a `./<archivo>.html`.
+   - Buscador, métricas dinámicas y tarjetas consistentes con **imagen real verificada (HTTP 200 `image/*`)** enlazando a `./<archivo>.html`.
 3. **Actualización segura:**
    - Lee el `index.html` local en `C:\DevProjects\AndrewTrips`.
    - Si no existe, créalo con la estructura de [index-schema.md](./references/index-schema.md).
@@ -123,7 +129,7 @@ El Árbitro Adversarial solo aprueba la entrega si se cumplen todos los puntos:
 - [ ] **1. Validación de entrada:** Se verificaron Destino, Personas, `fecha_fin > fecha_inicio`, `1 <= dias_min <= dias_en_rango` y habitaciones/baños (por defecto `ceil(pasajeros / 2)` privadas con baño privado). En ediciones, se partió del archivo existente.
 - [ ] **2. Veracidad, costo-eficiencia, links y solidez:** Datos reales vigentes con fecha de verificación (o marcados honestamente como estimados si hubo bloqueo anti-bot); evidencia numérica de rutas; enlaces funcionales o de búsqueda pre-parametrizada; sumas y conexiones cuadradas entre itinerario, mapa y costos.
 - [ ] **3. Claridad de precios y formato:** El cuadro de validación de fechas/aeropuertos indica explícitamente **"Solo vuelos"** y usa un separador de miles uniforme en toda la página.
-- [ ] **4. UX Mobile-First y validación automática:** `check_web_app.py` con **0 errores**, verificación visual con `browser` (móvil y escritorio, 0 errores de consola y 0 scroll horizontal), barra superior ocultable sin franja blanca con píldora superior derecha y Auditoría Adversarial colapsada por defecto.
+- [ ] **4. UX Mobile-First, imágenes reales y validación automática:** `check_web_app.py --check-images` con **0 errores** (todas las imágenes devuelven HTTP `200` `image/*`), gráfica de presupuestos en **barras horizontales apiladas (`indexAxis: "y"`)** con paleta unificada, verificación visual con `browser` (móvil y escritorio, 0 errores de consola y 0 scroll horizontal), barra superior ocultable sin franja blanca con píldora superior derecha y Auditoría Adversarial colapsada por defecto.
 - [ ] **5. Navegación bidireccional unificada:** Comparador → Detalle con 3 pestañas (`Itinerario`, `Mapa`, `Costos y Links`) sincronizadas y enlace visible a `./index.html` tanto en barra superior como en hero.
 - [ ] **6. Cero duplicados ni carpeta `Historial`:** Se sobrescribe el archivo exacto sin generar copias ni carpetas de respaldo local.
 - [ ] **7. Directorio `index.html` íntegro y sin `<header>`:** Sin barra superior, selector `COP / USD` integrado en el hero, sin enlace al repositorio, conservando todos los viajes previos y registrado correctamente en `TRIPS`.

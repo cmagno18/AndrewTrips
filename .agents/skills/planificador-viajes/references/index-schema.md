@@ -40,7 +40,7 @@ Cada viaje dentro de `const TRIPS = [...]` usa los siguientes campos:
   status: "Listo para reservar",      // estado del plan
   updated: "Dic 2026",                // mes y año de última verificación
   href: "./bolivia_uyuni_2027.html",  // ruta relativa exacta al HTML del viaje
-  img: "https://...",                 // URL real verificada o usar fallback si falla
+  img: "https://...",                 // OBLIGATORIO: URL real verificada HTTP 200 (image/*)
   fallbackClass: "trip-fallback-1",   // clase CSS de gradiente de respaldo
   tags: ["Salar de Uyuni", "La Paz", "Laguna Colorada", "Lago Titicaca", "Habitación privada"]
 }

@@ -158,8 +158,8 @@
     <div id="view-compare">
       <section class="relative overflow-hidden hero-fallback text-white">
         <img
-          src="https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/Eagle_Beach_Aruba_Fofoti_Tree.jpg/1280px-Eagle_Beach_Aruba_Fofoti_Tree.jpg"
-          alt="Playa Eagle Beach en Aruba con árbol Divi Divi"
+          src="https://images.unsplash.com/photo-1518118752300-59473bb79c6c?auto=format&fit=crop&w=1200&q=80"
+          alt="Playa Eagle Beach en Aruba con palmeras y arena blanca"
           class="absolute inset-0 w-full h-full object-cover opacity-35"
           onerror="this.style.display='none'"
         />
@@ -564,7 +564,7 @@
         subtitle: "Eagle Beach, snorkel en Antilla, Willemstad y playas oeste en auto",
         dates: "Mar 12 – Lun 18 Ene 2027 (7D / 6N)",
         fallbackClass: "card-img-fallback-1",
-        img: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/Willemstad_Curacao_Handelskade.jpg/1280px-Willemstad_Curacao_Handelskade.jpg",
+        img: "https://images.unsplash.com/photo-1611842369902-19660614a34c?auto=format&fit=crop&w=1200&q=80",
         highlights: [
           "Open-Jaw (entra por AUA, sale por CUR) ahorrando ~$300 USD",
           "2 días en Arubus en Aruba + 2 días de auto económico en Curazao",
@@ -622,7 +622,7 @@
         subtitle: "Hoteles boutique frente al mar, Arikok y día completo en isla desierta",
         dates: "Mar 12 – Lun 18 Ene 2027 (7D / 6N)",
         fallbackClass: "card-img-fallback-2",
-        img: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/Klein_Curacao_lighthouse.jpg/1280px-Klein_Curacao_lighthouse.jpg",
+        img: "https://images.unsplash.com/photo-1643292399498-d40ec04a08d4?auto=format&fit=crop&w=1200&q=80",
         highlights: [
           "MVC Eagle Beach (desayuno incl.) + Hotel BijBlauw en Pietermaai",
           "Auto económico 2 días en Aruba para Arikok y Baby Beach",
@@ -678,7 +678,7 @@
         subtitle: "Escapada compacta si solo tienes 5 días libres (mínimo del rango)",
         dates: "Mié 13 – Dom 17 Ene 2027 (5D / 4N)",
         fallbackClass: "card-img-fallback-3",
-        img: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a7/Aruba_Baby_Beach.jpg/1280px-Aruba_Baby_Beach.jpg",
+        img: "https://images.unsplash.com/photo-1588592997030-b842946c2023?auto=format&fit=crop&w=1200&q=80",
         highlights: [
           "Cumple el mínimo exacto de 5 días (2 noches por isla)",
           "Menor gasto total, aunque el vuelo de regreso domingo es +$110 USD más caro",
@@ -919,18 +919,17 @@
       const canvas = document.getElementById("costChart");
       if (!canvas || !window.Chart) return;
       const mult = RATES[state.currency];
-      const labels = OPTIONS.map(o => `Op. ${o.id} (${o.id === 3 ? "5D" : "7D"})`);
+      const labels = ["Opción 1: Clásico 7D", "Opción 2: Klein Curaçao", "Opción 3: Express 5D"];
       const cats = [
-        { key: "Vuelos", color: "#0284c7" },
-        { key: "Hospedaje", color: "#0f766e" },
-        { key: "Transporte", color: "#f59e0b" },
-        { key: "Tours y Tasas", color: "#8b5cf6" },
-        { key: "Alimentación", color: "#f97316" }
+        { key: "Vuelos", label: "Vuelos Internacionales + AUA→CUR", color: "#0284c7" },
+        { key: "Transporte", label: "Transporte Interno", color: "#0ea5e9" },
+        { key: "Hospedaje", label: "Hospedaje Privado", color: "#6366f1" },
+        { key: "Tours y Tasas", label: "Tours y Tasas", color: "#d97706" },
+        { key: "Alimentación", label: "Alimentación", color: "#10b981" }
       ];
       const datasets = cats.map(c => ({
-        label: c.key,
+        label: c.label,
         backgroundColor: c.color,
-        borderRadius: 4,
         data: OPTIONS.map(o => Math.round(getOptionTotals(o).sums[c.key] * mult))
       }));
 
@@ -939,25 +938,30 @@
         type: "bar",
         data: { labels, datasets },
         options: {
+          indexAxis: "y",
           responsive: true,
           maintainAspectRatio: false,
-          scales: {
-            x: { stacked: true, grid: { display: false } },
-            y: {
-              stacked: true,
-              ticks: {
-                callback: v => state.currency === "COP"
-                  ? "$" + (v / 1e6).toFixed(1) + "M"
-                  : v.toLocaleString("en-US")
-              }
-            }
-          },
           plugins: {
             legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } },
             tooltip: {
               callbacks: {
-                label: ctx => `${ctx.dataset.label}: ${ctx.raw.toLocaleString(state.currency === "COP" ? "es-CO" : "en-US")} ${state.currency === "LOC" ? "AWG/XCG" : state.currency}`
+                label: ctx => ` ${ctx.dataset.label}: ${state.currency === "USD" ? "$" : ""}${ctx.parsed.x.toLocaleString(state.currency === "COP" ? "es-CO" : "en-US")} ${state.currency === "LOC" ? "AWG/XCG" : state.currency}`
               }
+            }
+          },
+          scales: {
+            x: {
+              stacked: true,
+              ticks: {
+                font: { size: 11 },
+                callback: v => state.currency === "COP"
+                  ? (v / 1000000).toFixed(1) + "M"
+                  : v.toLocaleString("en-US")
+              }
+            },
+            y: {
+              stacked: true,
+              ticks: { font: { size: 11, weight: "600" } }
             }
           }
         }
@@ -1042,7 +1046,8 @@
 
       document.getElementById("detail-hero-card").innerHTML = `
         <div class="relative p-5 sm:p-6 ${opt.fallbackClass} text-white">
-          <div class="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-900/75 to-slate-900/50"></div>
+          <img src="${opt.img}" alt="${opt.title}" class="absolute inset-0 w-full h-full object-cover" onerror="this.style.display='none'" />
+          <div class="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-900/75 to-slate-900/45"></div>
           <div class="relative flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div class="space-y-1.5">
               <span class="inline-flex px-2.5 py-1 rounded-full text-[11px] font-bold bg-white/15 border border-white/25">${opt.badge}</span>

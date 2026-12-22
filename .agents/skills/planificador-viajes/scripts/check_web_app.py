@@ -15,10 +15,15 @@ from html.parser import HTMLParser
 from pathlib import Path
 import re
 import sys
+import urllib.error
+import urllib.request
 
 DUPLICATE_SUFFIX_RE = re.compile(r"(?:_v\d+|_copy|_old|_backup)$", re.IGNORECASE)
 TRIPS_BLOCK_RE = re.compile(r"\bconst\s+TRIPS\s*=\s*\[(.*?)\]\s*;", re.DOTALL)
 HREF_PROP_RE = re.compile(r"""\bhref\s*:\s*["']([^"']+)["']""")
+IMG_PROP_RE = re.compile(r"""\bimg\s*:\s*["'](https?://[^"']+)["']""")
+INDEX_AXIS_Y_RE = re.compile(r"""\bindexAxis\s*:\s*["']y["']""")
+USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
 
 
 class PageParser(HTMLParser):
@@ -30,6 +35,7 @@ class PageParser(HTMLParser):
         self.has_header = False
         self.body_classes: list[str] = []
         self.links: list[str] = []
+        self.img_srcs: list[str] = []
         self.script_open = 0
         self.script_close = 0
         self.style_open = 0
@@ -47,6 +53,10 @@ class PageParser(HTMLParser):
             self.body_classes.extend(attr_map.get("class", "").split())
         elif t == "a" and "href" in attr_map:
             self.links.append(attr_map["href"].strip())
+        elif t == "img" and "src" in attr_map:
+            src = attr_map["src"].strip()
+            if src.startswith("http://") or src.startswith("https://"):
+                self.img_srcs.append(src)
         elif t == "script":
             self.script_open += 1
         elif t == "style":
@@ -136,7 +146,50 @@ def extract_trips_hrefs(index_text: str) -> tuple[list[str], list[str]]:
     return hrefs, []
 
 
-def check_index(path: Path, root: Path, trip_files_in_root: list[Path]) -> tuple[list[str], list[str]]:
+def check_image_url(url: str, timeout: int = 12) -> tuple[bool, str]:
+    """Verifica que la URL responda HTTP 200 con Content-Type image/*."""
+    for method in ("HEAD", "GET"):
+        req = urllib.request.Request(
+            url,
+            method=method,
+            headers={"User-Agent": USER_AGENT, "Accept": "image/*,*/*;q=0.8"},
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                status = getattr(resp, "status", 200)
+                ctype = resp.headers.get("Content-Type", "").lower()
+                if status == 200 and ctype.startswith("image/"):
+                    return True, f"HTTP {status} ({ctype.split(';', 1)[0]})"
+                return False, f"HTTP {status} ({ctype or 'sin Content-Type'})"
+        except urllib.error.HTTPError as exc:
+            if method == "HEAD" and exc.code in {403, 405}:
+                continue
+            return False, f"HTTP {exc.code}"
+        except Exception as exc:
+            return False, str(exc)
+    return False, "No se pudo verificar la URL"
+
+
+def check_images_for_file(text: str, parser: PageParser) -> tuple[list[str], list[str]]:
+    errors: list[str] = []
+    warnings: list[str] = []
+    seen: list[str] = []
+    for url in [*parser.img_srcs, *IMG_PROP_RE.findall(text)]:
+        if url not in seen:
+            seen.append(url)
+    for url in seen:
+        ok, detail = check_image_url(url)
+        if not ok:
+            if "HTTP 403" in detail:
+                warnings.append(f"Imagen bloqueada por posible anti-hotlink ({detail}): {url}")
+            else:
+                errors.append(f"Imagen inválida o rota ({detail}): {url}")
+    return errors, warnings
+
+
+def check_index(
+    path: Path, root: Path, trip_files_in_root: list[Path], verify_images: bool = False
+) -> tuple[list[str], list[str]]:
     text, parser, errors, warnings = check_common(path)
 
     if parser.has_header:
@@ -170,10 +223,15 @@ def check_index(path: Path, root: Path, trip_files_in_root: list[Path]) -> tuple
     if len(hrefs) != len(set(hrefs)):
         warnings.append("Hay valores href duplicados dentro de TRIPS en index.html.")
 
+    if verify_images:
+        img_errs, img_warns = check_images_for_file(text, parser)
+        errors.extend(img_errs)
+        warnings.extend(img_warns)
+
     return errors, warnings
 
 
-def check_trip(path: Path) -> tuple[list[str], list[str]]:
+def check_trip(path: Path, verify_images: bool = False) -> tuple[list[str], list[str]]:
     text, parser, errors, warnings = check_common(path)
     lower = text.lower()
 
@@ -201,6 +259,14 @@ def check_trip(path: Path) -> tuple[list[str], list[str]]:
     if not re.search(r"id=[\"']audit-body[\"'][^>]*display\s*:\s*none", text, re.IGNORECASE):
         warnings.append("No se pudo confirmar que #audit-body inicie colapsado (display: none).")
 
+    if "costChart" in text and not INDEX_AXIS_Y_RE.search(text):
+        errors.append('La gráfica #costChart debe usar barras horizontales apiladas (indexAxis: "y").')
+
+    if verify_images:
+        img_errs, img_warns = check_images_for_file(text, parser)
+        errors.extend(img_errs)
+        warnings.extend(img_warns)
+
     return errors, warnings
 
 
@@ -208,6 +274,11 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="Valida los HTML de AndrewTrips.")
     ap.add_argument("files", nargs="*", help="Archivos HTML específicos a validar (opcional).")
     ap.add_argument("--root", default=None, help="Ruta raíz del proyecto AndrewTrips.")
+    ap.add_argument(
+        "--check-images",
+        action="store_true",
+        help="Verifica por HTTP que todas las URLs de imágenes respondan 200 image/*.",
+    )
     args = ap.parse_args()
 
     root = detect_project_root(args.root)
@@ -261,9 +332,9 @@ def main() -> int:
             continue
 
         if target.name.lower() == "index.html":
-            errors, warnings = check_index(target, root, trip_files_in_root)
+            errors, warnings = check_index(target, root, trip_files_in_root, verify_images=args.check_images)
         else:
-            errors, warnings = check_trip(target)
+            errors, warnings = check_trip(target, verify_images=args.check_images)
 
         total_errors += len(errors)
         total_warnings += len(warnings)
