@@ -23,6 +23,9 @@
     .trip-fallback-3 {
       background: linear-gradient(135deg, #064e3b 0%, #059669 55%, #ca8a04 100%);
     }
+    .trip-fallback-4 {
+      background: linear-gradient(135deg, #14532d 0%, #0d9488 55%, #0284c7 100%);
+    }
     html { scroll-behavior: smooth; }
   </style>
 </head>
@@ -59,11 +62,11 @@
       <div class="mt-6 grid grid-cols-3 gap-2.5 sm:gap-4 max-w-xl">
         <div class="bg-white/10 backdrop-blur border border-white/15 rounded-xl p-3">
           <div class="text-[10px] sm:text-[11px] uppercase tracking-wider text-sky-200 font-semibold">Viajes</div>
-          <div id="stat-trips" class="text-lg sm:text-2xl font-extrabold mt-0.5">3</div>
+          <div id="stat-trips" class="text-lg sm:text-2xl font-extrabold mt-0.5">4</div>
         </div>
         <div class="bg-white/10 backdrop-blur border border-white/15 rounded-xl p-3">
           <div class="text-[10px] sm:text-[11px] uppercase tracking-wider text-sky-200 font-semibold">Rutas Analizadas</div>
-          <div id="stat-options" class="text-lg sm:text-2xl font-extrabold mt-0.5">9</div>
+          <div id="stat-options" class="text-lg sm:text-2xl font-extrabold mt-0.5">12</div>
         </div>
         <div class="bg-white/10 backdrop-blur border border-white/15 rounded-xl p-3">
           <div class="text-[10px] sm:text-[11px] uppercase tracking-wider text-amber-200 font-semibold">Actualizado</div>
@@ -123,6 +126,27 @@
     // TRIPS DIRECTORY DATA (Add new trips here; newest first)
     // =========================================================================
     const TRIPS = [
+      {
+        id: "costa-rica-ene-2027",
+        title: "Costa Rica",
+        subtitle: "Verano Pacífico · Volcán Arenal, Termales, Río Celeste y Playa Manuel Antonio",
+        country: "Costa Rica",
+        dates: "12 – 18 Ene 2027",
+        duration: "5 a 7 días",
+        travelers: "2 adultos",
+        origin: "PEI / CLO",
+        optionsCount: 3,
+        minTotalCOP: 8259550,
+        minTotalUSD: 2425,
+        badge: "Verificado · 3 Opciones",
+        badgeClass: "bg-teal-100 text-teal-800 border-teal-200",
+        status: "Listo para revisar",
+        updated: "Dic 2026",
+        href: "./costa_rica_ene_2027.html",
+        img: "https://images.unsplash.com/photo-1650204972401-45f6aa9c85c1?auto=format&fit=crop&w=1200&q=80",
+        fallbackClass: "trip-fallback-4",
+        tags: ["Volcán Arenal", "Manuel Antonio", "Playa", "Río Celeste", "Habitación privada"]
+      },
       {
         id: "jamaica-ene-2027",
         title: "Jamaica",

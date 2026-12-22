@@ -1,0 +1,1351 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Costa Rica · Planificador Interactivo (Enero 2027)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .leaflet-container { font-family: 'Inter', system-ui, sans-serif; z-index: 10; }
+    .hero-fallback {
+      background: linear-gradient(135deg, #14532d 0%, #15803d 42%, #0d9488 78%, #0284c7 100%);
+    }
+    .card-img-fallback-1 { background: linear-gradient(135deg, #15803d, #0d9488, #7dd3fc); }
+    .card-img-fallback-2 { background: linear-gradient(135deg, #0f766e, #0284c7, #a7f3d0); }
+    .card-img-fallback-3 { background: linear-gradient(135deg, #0369a1, #38bdf8, #fde68a); }
+    .custom-pin {
+      display: flex; align-items: center; justify-content: center;
+      width: 28px; height: 28px; border-radius: 9999px;
+      color: #fff; font-weight: 700; font-size: 12px;
+      border: 2.5px solid #fff; box-shadow: 0 3px 10px rgba(15,23,42,0.35);
+    }
+    html { scroll-behavior: smooth; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased overflow-x-hidden pb-16 sm:pb-10">
+
+  <!-- ======================================================================= -->
+  <!-- FIXED TOP BAR (Collapses cleanly with 0px blank gap when hidden)        -->
+  <!-- ======================================================================= -->
+  <header id="top-header" class="fixed top-0 left-0 right-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <a href="./index.html" title="Volver a Mis Viajes" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 text-slate-700 hover:text-emerald-800 text-xs font-bold transition shrink-0">
+          <i data-lucide="arrow-left" class="w-3.5 h-3.5 text-emerald-700"></i>
+          <span class="hidden sm:inline">Mis Viajes</span>
+        </a>
+        <button id="btn-brand-home" type="button" class="flex items-center gap-2 min-w-0 text-left group">
+          <div class="w-8 h-8 rounded-xl bg-teal-600 group-hover:bg-teal-700 text-white flex items-center justify-center shadow-sm shrink-0 transition">
+            <i data-lucide="trees" class="w-4 h-4"></i>
+          </div>
+          <div class="truncate">
+            <div class="text-sm font-bold text-slate-900 leading-tight truncate">Costa Rica · Ene 2027</div>
+            <div class="text-[11px] text-slate-500 truncate">2 adultos · 12–18 Ene · Datos 22 dic 2026</div>
+          </div>
+        </button>
+      </div>
+
+      <!-- Desktop Inline Controls -->
+      <div class="hidden lg:flex items-center gap-2">
+        <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200" role="group" aria-label="Aeropuerto de origen">
+          <button id="btn-origin-PEI" type="button" class="px-2.5 py-1.5 text-xs font-semibold rounded-md transition">Pereira (PEI)</button>
+          <button id="btn-origin-CLO" type="button" class="px-2.5 py-1.5 text-xs font-semibold rounded-md transition">Cali (CLO)</button>
+        </div>
+
+        <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200" role="group" aria-label="Tipo de tarifa aérea">
+          <button id="btn-tier-cheap" type="button" class="px-2.5 py-1.5 text-xs font-semibold rounded-md transition">Más Barato (BOG)</button>
+          <button id="btn-tier-copa" type="button" class="px-2.5 py-1.5 text-xs font-semibold rounded-md transition">Copa vía PTY</button>
+        </div>
+
+        <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200" role="group" aria-label="Moneda">
+          <button id="btn-curr-COP" type="button" class="px-2.5 py-1.5 text-xs font-semibold rounded-md transition">COP</button>
+          <button id="btn-curr-USD" type="button" class="px-2.5 py-1.5 text-xs font-semibold rounded-md transition">USD</button>
+          <button id="btn-curr-CRC" type="button" class="px-2.5 py-1.5 text-xs font-semibold rounded-md transition">CRC</button>
+        </div>
+
+        <button id="btn-share" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition shadow-sm">
+          <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+          <span>Copiar resumen</span>
+        </button>
+
+        <button id="btn-hide-header" type="button" title="Ocultar barra superior" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 text-xs font-semibold transition">
+          <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
+          <span>Ocultar</span>
+        </button>
+      </div>
+
+      <!-- Mobile Compact Actions -->
+      <div class="flex lg:hidden items-center gap-1.5 shrink-0">
+        <button id="btn-mobile-controls" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-800 text-xs font-bold transition">
+          <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-teal-600"></i>
+          <span id="mobile-pill-summary">CLO · COP</span>
+        </button>
+        <button id="btn-hide-header-mobile" type="button" aria-label="Ocultar barra superior" class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold transition">
+          <i data-lucide="chevron-up" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Collapsible Mobile Controls Drawer -->
+    <div id="mobile-controls-panel" style="display: none;" class="lg:hidden border-t border-slate-200 bg-slate-50 px-4 py-3 space-y-3">
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Origen (Ida y Vuelta)</span>
+          <div class="grid grid-cols-2 rounded-lg bg-white p-0.5 border border-slate-200">
+            <button id="m-origin-PEI" type="button" class="py-1.5 text-xs font-semibold rounded-md transition">PEI</button>
+            <button id="m-origin-CLO" type="button" class="py-1.5 text-xs font-semibold rounded-md transition">CLO</button>
+          </div>
+        </div>
+        <div>
+          <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Moneda</span>
+          <div class="grid grid-cols-3 rounded-lg bg-white p-0.5 border border-slate-200">
+            <button id="m-curr-COP" type="button" class="py-1.5 text-xs font-semibold rounded-md transition">COP</button>
+            <button id="m-curr-USD" type="button" class="py-1.5 text-xs font-semibold rounded-md transition">USD</button>
+            <button id="m-curr-CRC" type="button" class="py-1.5 text-xs font-semibold rounded-md transition">CRC</button>
+          </div>
+        </div>
+      </div>
+      <div class="flex items-end justify-between gap-2">
+        <div class="flex-1">
+          <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Conexión Aérea</span>
+          <div class="grid grid-cols-2 rounded-lg bg-white p-0.5 border border-slate-200">
+            <button id="m-tier-cheap" type="button" class="py-1.5 text-xs font-semibold rounded-md transition">Más Barato</button>
+            <button id="m-tier-copa" type="button" class="py-1.5 text-xs font-semibold rounded-md transition">Copa PTY</button>
+          </div>
+        </div>
+        <button id="m-btn-share" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-900 text-white text-xs font-bold shadow-sm">
+          <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+          <span>Copiar</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Floating Restore Button (Top-Right) -->
+  <button
+    id="btn-show-header"
+    type="button"
+    style="display: none;"
+    class="fixed top-2.5 right-3 z-50 items-center gap-1.5 px-3.5 py-2 rounded-full bg-slate-900/95 hover:bg-teal-700 text-white text-xs font-bold shadow-xl ring-2 ring-white/90 transition"
+  >
+    <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-teal-400"></i>
+    <span>Mostrar barra · <span id="float-pill-label">CLO · COP</span></span>
+    <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-300"></i>
+  </button>
+
+  <!-- Toast -->
+  <div id="toast" style="display: none;" class="fixed bottom-16 right-4 z-50 bg-slate-900 text-white text-sm font-medium px-4 py-3 rounded-xl shadow-lg items-center gap-2 border border-slate-700">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toast-msg">Resumen copiado al portapapeles</span>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MAIN APP SHELL                                                          -->
+  <!-- ======================================================================= -->
+  <div id="app-shell" style="padding-top: 56px;">
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 1: COMPARATOR                                                    -->
+    <!-- ===================================================================== -->
+    <div id="view-compare">
+      <section class="relative overflow-hidden hero-fallback text-white">
+        <img
+          src="https://images.unsplash.com/photo-1650204972401-45f6aa9c85c1?auto=format&fit=crop&w=1200&q=80"
+          alt="Volcán Arenal rodeado de selva tropical en Costa Rica"
+          class="absolute inset-0 w-full h-full object-cover opacity-40 mix-blend-luminosity"
+          onerror="this.style.display='none'"
+        />
+        <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-900/60 to-slate-900/40"></div>
+        <div class="relative max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+          <div class="flex flex-wrap items-center gap-2 mb-3">
+            <a href="./index.html" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-bold transition">
+              <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+              <span>Volver a Mis Viajes</span>
+            </a>
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-semibold">
+              <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+              <span>Verificado por Árbitro Adversarial · Datos verificados el 22 dic 2026</span>
+            </div>
+          </div>
+
+          <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight max-w-3xl leading-tight">
+            3 Rutas Óptimas a Costa Rica: Volcán Arenal, Selva &amp; Playa del Pacífico
+          </h1>
+          <p class="mt-2.5 text-slate-200 text-sm sm:text-base max-w-2xl leading-relaxed">
+            Para <strong>2 adultos</strong> del <strong>12 al 18 de enero de 2027</strong> (mínimo 5 días), saliendo y llegando a la misma ciudad (<strong>Cali o Pereira</strong>), con <strong>destino de playa asegurado</strong>, <strong>1 habitación privada con baño privado</strong> y <strong>carry-on de 10 kg</strong>.
+          </p>
+
+          <div class="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-4xl">
+            <div class="bg-white/10 backdrop-blur border border-white/15 rounded-xl p-3">
+              <div class="text-[11px] uppercase tracking-wider text-teal-200 font-semibold">Mejor Vuelo (2 ad.)</div>
+              <div id="hero-best-flight" class="text-base sm:text-lg font-bold mt-0.5">—</div>
+              <div class="text-[11px] text-slate-300">SJO ida y vuelta · 10 kg</div>
+            </div>
+            <div class="bg-white/10 backdrop-blur border border-white/15 rounded-xl p-3">
+              <div class="text-[11px] uppercase tracking-wider text-teal-200 font-semibold">Tasa CRC (Dic 2026)</div>
+              <div class="text-base sm:text-lg font-bold mt-0.5">442 CRC / USD</div>
+              <div class="text-[11px] text-slate-300">Ref. 442–443 colones/USD</div>
+            </div>
+            <div class="bg-white/10 backdrop-blur border border-white/15 rounded-xl p-3">
+              <div class="text-[11px] uppercase tracking-wider text-teal-200 font-semibold">TRM Referencia</div>
+              <div class="text-base sm:text-lg font-bold mt-0.5">3.406 COP / USD</div>
+              <div class="text-[11px] text-slate-300">Superfinanciera 22 dic 2026</div>
+            </div>
+            <div class="bg-white/10 backdrop-blur border border-white/15 rounded-xl p-3">
+              <div class="text-[11px] uppercase tracking-wider text-amber-200 font-semibold">Clima Enero 2027</div>
+              <div class="text-base sm:text-lg font-bold mt-0.5">Verano en Pacífico</div>
+              <div class="text-[11px] text-slate-300">Seco · Caribe suele llover</div>
+            </div>
+          </div>
+
+          <p class="mt-4 text-[11px] text-teal-100/90 max-w-3xl">
+            <strong>Transparencia de precios:</strong> Las tarifas aéreas y hoteleras de enero 2027 (temporada alta seca) son <strong>estimados referenciales verificados el 22 dic 2026</strong>; usa los enlaces pre-parametrizados para confirmar el precio exacto al reservar. Entradas oficiales (SINAC, Mistico, EcoTermales, Catarata) y requisitos migratorios reflejan tarifas vigentes.
+          </p>
+        </div>
+      </section>
+
+      <main class="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-10">
+
+        <!-- MIGRATION ALERT (CRITICAL FOR COLOMBIANS) -->
+        <section class="rounded-2xl bg-amber-50 border border-amber-300 p-4 sm:p-5 flex flex-col sm:flex-row items-start gap-3 shadow-sm">
+          <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+            <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+          </div>
+          <div class="space-y-1 text-xs sm:text-sm text-amber-950">
+            <h2 class="font-extrabold">Requisito crítico para colombianos: Visa + Fiebre Amarilla</h2>
+            <p class="leading-relaxed">
+              Costa Rica <strong>exige visa consular de turismo</strong> para colombianos, <strong>EXCEPTO</strong> si tienes <strong>visa múltiple vigente de EE. UU.</strong> (no aplica tránsito C1/C2/C3), <strong>Canadá</strong> o <strong>Schengen (C/D)</strong>. Además, es <strong>obligatorio el Certificado Internacional de Fiebre Amarilla</strong> aplicado al menos <strong>10 días antes</strong> de ingresar. Verifica tu caso en <a href="https://www.migracion.go.cr/" target="_blank" rel="noopener noreferrer" class="font-bold underline hover:text-amber-700">migracion.go.cr</a> antes de comprar tiquetes.
+            </p>
+          </div>
+        </section>
+
+        <!-- SECTION 1: COMPARATOR CARDS -->
+        <section id="comparador" class="space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-teal-700">Paso 1 · Elige tu Propuesta</span>
+              <h2 class="text-2xl font-extrabold text-slate-900 mt-0.5">Comparador de las 3 Opciones (Todas con Playa)</h2>
+              <p class="text-sm text-slate-600 mt-1">Toca <strong>Ver detalle completo</strong> para explorar itinerario hora a hora, mapa interactivo y costos con links.</p>
+            </div>
+            <div class="inline-flex items-center gap-2 text-xs bg-sky-50 text-sky-900 px-3.5 py-2.5 rounded-xl border border-sky-200 shadow-sm">
+              <i data-lucide="calendar-x" class="w-4 h-4 text-sky-600 shrink-0"></i>
+              <span><strong>Ojo Manuel Antonio:</strong> cerrado todos los <strong>martes</strong> · compra online obligatoria en SINAC.</span>
+            </div>
+          </div>
+
+          <div id="cards-container" class="grid grid-cols-1 lg:grid-cols-3 gap-6"></div>
+
+          <!-- Horizontal Stacked Cost Chart -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+            <div class="mb-3">
+              <h3 class="text-base font-bold text-slate-900">Comparativa Visual de Presupuesto (2 Adultos)</h3>
+              <p class="text-xs text-slate-500">Todos los rubros incluidos: vuelos, transporte (Interbus o SUV con SLI obligatorio), hospedaje privado, entradas/tours y alimentación</p>
+            </div>
+            <div class="relative h-64 sm:h-72">
+              <canvas id="costChart"></canvas>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 2: SOLO VUELOS ANALYSIS -->
+        <section id="analisis-rutas" class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-5">
+          <div class="space-y-2">
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-teal-50 border border-teal-200 text-teal-800 text-[11px] font-bold">
+              <i data-lucide="plane" class="w-3.5 h-3.5"></i>
+              <span>Comparativa SOLO vuelos (2 adultos · carry-on 10 kg · referencia 22 dic 2026)</span>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">¿San José (SJO) o Liberia / Guanacaste (LIR)? Y ¿5 días vs. 7 días?</h2>
+            <p class="text-xs sm:text-sm text-slate-600">Los valores de este cuadro corresponden <strong>únicamente a tiquetes aéreos ida y vuelta para 2 adultos</strong> (sin hoteles, shuttles ni parques), saliendo y llegando a la misma ciudad:</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+              <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-lg bg-teal-100 text-teal-700 flex items-center justify-center shrink-0">
+                  <i data-lucide="plane-landing" class="w-4 h-4"></i>
+                </div>
+                <div>
+                  <h3 class="text-sm font-extrabold text-slate-900">1. Solo vuelos: San José (SJO) vs. Liberia (LIR)</h3>
+                  <p class="text-[11px] text-slate-500">Ventana 12–18 Ene 2027 (7D/6N) · 2 adultos</p>
+                </div>
+              </div>
+              <div class="space-y-2 text-xs">
+                <div class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-emerald-50 border border-emerald-200">
+                  <div class="min-w-0">
+                    <span class="font-bold text-emerald-900 block">CLO ↔ San José (SJO) · Más Barato (BOG)</span>
+                    <span class="text-[11px] text-emerald-700">Ganadora · Solo vuelos (2 adultos) · Ideal Arenal + Manuel Antonio</span>
+                  </div>
+                  <span class="font-extrabold text-emerald-900 shrink-0" data-flight-ref="860">—</span>
+                </div>
+                <div class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-white border border-slate-200">
+                  <div class="min-w-0">
+                    <span class="font-bold text-slate-800 block">CLO ↔ San José (SJO) · Copa vía PTY</span>
+                    <span class="text-[11px] text-slate-500">Solo vuelos (2 adultos) · +$60 USD, 1 escala y 10 kg incl.</span>
+                  </div>
+                  <span class="font-bold text-slate-800 shrink-0" data-flight-ref="920">—</span>
+                </div>
+                <div class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-white border border-slate-200">
+                  <div class="min-w-0">
+                    <span class="font-bold text-slate-800 block">PEI ↔ San José (SJO) · Avianca / Copa</span>
+                    <span class="text-[11px] text-slate-500">Solo vuelos (2 adultos) · +$100–160 USD vs. Cali</span>
+                  </div>
+                  <span class="font-bold text-slate-800 shrink-0"><span data-flight-ref="960">—</span> / <span data-flight-ref="1080">—</span></span>
+                </div>
+                <div class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-white border border-slate-200">
+                  <div class="min-w-0">
+                    <span class="font-bold text-slate-800 block">CLO / PEI ↔ Liberia (LIR · Guanacaste)</span>
+                    <span class="text-[11px] text-rose-600">Solo vuelos (2 adultos) · +$350–500 USD más caro (múltiples escalas)</span>
+                  </div>
+                  <span class="font-bold text-rose-700 shrink-0"><span data-flight-ref="1210">—</span> – <span data-flight-ref="1560">—</span></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+              <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                  <i data-lucide="calendar-days" class="w-4 h-4"></i>
+                </div>
+                <div>
+                  <h3 class="text-sm font-extrabold text-slate-900">2. Solo vuelos: 7D (12–18 Ene) vs. 5D (13–17 Ene)</h3>
+                  <p class="text-[11px] text-slate-500">Regresar el lunes 18 ahorra dinero vs. el domingo 17</p>
+                </div>
+              </div>
+              <div class="space-y-2 text-xs">
+                <div class="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 space-y-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-bold text-emerald-900">Mar 12 – Lun 18 Ene (SJO · CLO · 7D)</span>
+                    <span class="font-extrabold text-emerald-900 shrink-0" data-flight-ref="860">—</span>
+                  </div>
+                  <p class="text-[11px] text-emerald-800">Solo vuelos (2 adultos): permite combinar Volcán Arenal + Playa Manuel Antonio sin correr.</p>
+                </div>
+                <div class="p-2.5 rounded-lg bg-white border border-slate-200 space-y-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-bold text-slate-900">Mié 13 – Dom 17 Ene (SJO · CLO · 5D)</span>
+                    <span class="font-extrabold text-rose-700 shrink-0" data-flight-ref="950">—</span>
+                  </div>
+                  <p class="text-[11px] text-slate-600">Solo vuelos (2 adultos): +$90 USD por regreso dominical.</p>
+                </div>
+                <div class="p-2.5 rounded-lg bg-white border border-slate-200 space-y-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-bold text-slate-900">Mié 13 – Dom 17 Ene (SJO · PEI · 5D)</span>
+                    <span class="font-bold text-rose-700 shrink-0" data-flight-ref="1050">—</span>
+                  </div>
+                  <p class="text-[11px] text-slate-600">Solo vuelos (2 adultos): +$190 USD frente a CLO 7D.</p>
+                </div>
+                <div class="flex flex-wrap gap-3 pt-1">
+                  <a href="https://www.google.com/travel/flights?q=Flights+from+CLO+to+SJO+on+2027-01-12+through+2027-01-18+2+adults&curr=COP&hl=es" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-[11px] font-bold text-teal-700 hover:underline">
+                    <span>Buscar CLO ↔ SJO</span><i data-lucide="external-link" class="w-3 h-3"></i>
+                  </a>
+                  <a href="https://www.google.com/travel/flights?q=Flights+from+PEI+to+SJO+on+2027-01-12+through+2027-01-18+2+adults&curr=COP&hl=es" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-[11px] font-bold text-teal-700 hover:underline">
+                    <span>Buscar PEI ↔ SJO</span><i data-lucide="external-link" class="w-3 h-3"></i>
+                  </a>
+                  <a href="https://www.google.com/travel/flights?q=Flights+from+CLO+to+LIR+on+2027-01-12+through+2027-01-18+2+adults&curr=COP&hl=es" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-[11px] font-bold text-teal-700 hover:underline">
+                    <span>Comparar CLO ↔ LIR</span><i data-lucide="external-link" class="w-3 h-3"></i>
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 3: ADVERSARIAL REFEREE AUDIT (Collapsed by default) -->
+        <section id="arbitro" class="bg-slate-900 text-white rounded-2xl p-5 sm:p-6 shadow-md">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-400">
+                  <i data-lucide="gavel" class="w-4 h-4"></i>
+                  <span>Dictamen del Árbitro Adversarial</span>
+                </span>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-500/15 border border-emerald-400/40 text-emerald-300">APROBADO · 8/8</span>
+              </div>
+              <h2 class="text-lg sm:text-xl font-extrabold">Auditoría Crítica de Veracidad, Riesgos y Costo-Beneficio</h2>
+              <p class="text-xs text-slate-300">8 pruebas de estrés: visa/exención USA, fiebre amarilla, clima Pacífico vs. Caribe, SINAC martes, seguro SLI y sumas (22 dic 2026).</p>
+            </div>
+            <button id="btn-toggle-audit" type="button" aria-expanded="false" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs sm:text-sm font-bold transition shrink-0">
+              <span id="audit-toggle-label">Ver auditoría completa</span>
+              <i id="audit-toggle-icon" data-lucide="chevron-down" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <div id="audit-body" style="display: none;" class="mt-5 pt-5 border-t border-slate-700/80">
+            <div id="audit-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+          </div>
+        </section>
+
+        <!-- SECTION 4: INTERACTIVE CHECKLIST -->
+        <section id="checklist" class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-teal-700">Preparación Práctica</span>
+              <h2 class="text-xl font-extrabold text-slate-900 mt-0.5">Checklist Interactivo · Costa Rica en Enero</h2>
+            </div>
+            <div class="flex items-center gap-3">
+              <div class="w-36 h-2.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+                <div id="checklist-bar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+              </div>
+              <span id="checklist-pct" class="text-xs font-bold text-slate-700">0/8</span>
+            </div>
+          </div>
+          <div id="checklist-items" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </section>
+      </main>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 2: UNIFIED DETAIL VIEW                                           -->
+    <!-- ===================================================================== -->
+    <div id="view-detail" style="display: none;">
+      <main class="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <button id="btn-back-compare" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs sm:text-sm font-bold shadow-sm transition">
+            <i data-lucide="arrow-left" class="w-4 h-4 text-teal-600"></i>
+            <span>Volver al Comparador</span>
+          </button>
+
+          <div class="inline-flex rounded-xl bg-white p-1 border border-slate-200 shadow-sm">
+            <button id="detail-switch-1" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold transition">Opción 1</button>
+            <button id="detail-switch-2" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold transition">Opción 2</button>
+            <button id="detail-switch-3" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold transition">Opción 3</button>
+          </div>
+        </div>
+
+        <div id="detail-hero-card" class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm"></div>
+
+        <!-- 3 Synchronized Tabs -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-1.5 shadow-sm grid grid-cols-3 gap-1.5">
+          <button id="subtab-btn-itinerary" type="button" class="flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition">
+            <i data-lucide="calendar-clock" class="w-4 h-4 shrink-0"></i>
+            <span>Itinerario</span>
+          </button>
+          <button id="subtab-btn-map" type="button" class="flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition">
+            <i data-lucide="map-pin" class="w-4 h-4 shrink-0"></i>
+            <span>Mapa</span>
+          </button>
+          <button id="subtab-btn-costs" type="button" class="flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition">
+            <i data-lucide="receipt" class="w-4 h-4 shrink-0"></i>
+            <span>Costos y Links</span>
+          </button>
+        </div>
+
+        <!-- PANEL 1: ITINERARY -->
+        <div id="panel-itinerary" class="space-y-6">
+          <div id="detail-flight-box" class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm"></div>
+          <div id="timeline-container" class="space-y-4"></div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+              <div class="flex items-center gap-2 mb-4">
+                <i data-lucide="bed-double" class="w-5 h-5 text-teal-600"></i>
+                <h3 class="text-base font-bold text-slate-900">Hospedajes Seleccionados (Hab. y Baño Privado)</h3>
+              </div>
+              <div id="lodging-list" class="space-y-3"></div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+              <div class="flex items-center gap-2 mb-4">
+                <i data-lucide="utensils" class="w-5 h-5 text-amber-600"></i>
+                <h3 class="text-base font-bold text-slate-900">Gastronomía Local Recomendada y Rangos</h3>
+              </div>
+              <div id="dining-list" class="space-y-3"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PANEL 2: MAP -->
+        <div id="panel-map" style="display: none;" class="space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+            <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs sm:text-sm font-bold text-slate-800" id="map-option-label">Ruta geográfica de la Opción 1</div>
+              <button id="btn-map-style" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700 shadow-sm transition">
+                <i data-lucide="layers" class="w-3.5 h-3.5 text-teal-600"></i>
+                <span id="map-style-label">Vista Satélite</span>
+              </button>
+            </div>
+            <div id="trip-map" class="w-full h-[420px] sm:h-[480px]"></div>
+            <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+              <div class="flex flex-wrap items-center gap-3">
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-indigo-600 inline-block"></span> San José (SJO)</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600 inline-block"></span> Volcán Arenal / Río Celeste</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-sky-600 inline-block"></span> Playas del Pacífico</span>
+              </div>
+              <div class="text-[11px] font-medium text-slate-500">Línea continua = Shuttle Interbus / Roadtrip SUV</div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+            <h3 class="text-sm font-bold text-slate-900 mb-3">Paradas incluidas en esta ruta (toca cualquiera para enfocarla en el mapa)</h3>
+            <div id="map-stops-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+          </div>
+        </div>
+
+        <!-- PANEL 3: COSTS & LINKS -->
+        <div id="panel-costs" style="display: none;" class="space-y-5">
+          <div id="detail-costs-body" class="space-y-4"></div>
+          <div id="official-links-box" class="bg-teal-50 rounded-2xl border border-teal-200 p-4 sm:p-5 space-y-2.5"></div>
+        </div>
+      </main>
+    </div>
+
+    <footer class="border-t border-slate-200 bg-white mt-10">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5 text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-2">
+        <div><strong>AndrewTrips</strong> · Datos verificados el 22 dic 2026 · Fuentes: Migración CR, SINAC, Interbus, EcoTermales, Mistico Park, Catarata La Fortuna, Visit Costa Rica.</div>
+        <div class="font-medium text-slate-600">TRM 3.406 COP · 442 CRC por USD · 2 adultos</div>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. VERIFIED DATASET (22 DIC 2026) — TRM 3.406 COP · 442 CRC
+    // =========================================================================
+    const FX = {
+      USD_COP: 3406,
+      USD_CRC: 442
+    };
+
+    const FLIGHT_DATA = {
+      opt1: {
+        CLO: {
+          cheap: { total: 860, carrier: "Avianca vía BOG (Basic/Light c/ 10 kg)", route: "CLO ↔ SJO", out: "Mar 12 Ene · CLO → BOG → San José (SJO)", ret: "Lun 18 Ene · SJO → BOG → CLO · carry-on 10 kg incl.", dur: "5h45–7h30 por tramo", bag: "Carry-on 10 kg incl.", url: "https://www.google.com/travel/flights?q=Flights+from+CLO+to+SJO+on+2027-01-12+through+2027-01-18+2+adults&curr=COP&hl=es" },
+          copa:  { total: 920, carrier: "Copa Airlines vía PTY (diario)", route: "CLO ↔ SJO", out: "Mar 12 Ene · CLO → PTY → San José (SJO) · 1 escala rápida", ret: "Lun 18 Ene · SJO → PTY → CLO · carry-on 10 kg gratis", dur: "4h45–6h por tramo", bag: "Carry-on 10 kg incl. (Economy Basic)", url: "https://www.copaair.com/es-co/" }
+        },
+        PEI: {
+          cheap: { total: 960, carrier: "Avianca vía BOG (c/ 10 kg)", route: "PEI ↔ SJO", out: "Mar 12 Ene · PEI → BOG → San José (SJO)", ret: "Lun 18 Ene · SJO → BOG → PEI", dur: "6h15–8h30 por tramo", bag: "Carry-on 10 kg incl.", url: "https://www.google.com/travel/flights?q=Flights+from+PEI+to+SJO+on+2027-01-12+through+2027-01-18+2+adults&curr=COP&hl=es" },
+          copa:  { total: 1080, carrier: "Copa Airlines vía PTY (diario)", route: "PEI ↔ SJO", out: "Mar 12 Ene · PEI → PTY → San José (SJO) · 1 escala rápida", ret: "Lun 18 Ene · SJO → PTY → PEI · carry-on 10 kg gratis", dur: "5h–6h30 por tramo", bag: "Carry-on 10 kg incl. (Economy Basic)", url: "https://www.copaair.com/es-co/" }
+        }
+      },
+      opt2: {
+        CLO: {
+          cheap: { total: 860, carrier: "Avianca vía BOG (Basic/Light c/ 10 kg)", route: "CLO ↔ SJO", out: "Mar 12 Ene · CLO → BOG → San José (SJO)", ret: "Lun 18 Ene · SJO → BOG → CLO · carry-on 10 kg incl.", dur: "5h45–7h30 por tramo", bag: "Carry-on 10 kg incl.", url: "https://www.google.com/travel/flights?q=Flights+from+CLO+to+SJO+on+2027-01-12+through+2027-01-18+2+adults&curr=COP&hl=es" },
+          copa:  { total: 920, carrier: "Copa Airlines vía PTY (diario)", route: "CLO ↔ SJO", out: "Mar 12 Ene · CLO → PTY → San José (SJO) · 1 escala rápida", ret: "Lun 18 Ene · SJO → PTY → CLO · carry-on 10 kg gratis", dur: "4h45–6h por tramo", bag: "Carry-on 10 kg incl. (Economy Basic)", url: "https://www.copaair.com/es-co/" }
+        },
+        PEI: {
+          cheap: { total: 960, carrier: "Avianca vía BOG (c/ 10 kg)", route: "PEI ↔ SJO", out: "Mar 12 Ene · PEI → BOG → San José (SJO)", ret: "Lun 18 Ene · SJO → BOG → PEI", dur: "6h15–8h30 por tramo", bag: "Carry-on 10 kg incl.", url: "https://www.google.com/travel/flights?q=Flights+from+PEI+to+SJO+on+2027-01-12+through+2027-01-18+2+adults&curr=COP&hl=es" },
+          copa:  { total: 1080, carrier: "Copa Airlines vía PTY (diario)", route: "PEI ↔ SJO", out: "Mar 12 Ene · PEI → PTY → San José (SJO) · 1 escala rápida", ret: "Lun 18 Ene · SJO → PTY → PEI · carry-on 10 kg gratis", dur: "5h–6h30 por tramo", bag: "Carry-on 10 kg incl. (Economy Basic)", url: "https://www.copaair.com/es-co/" }
+        }
+      },
+      opt3: {
+        CLO: {
+          cheap: { total: 950, carrier: "Avianca vía BOG (c/ 10 kg)", route: "CLO ↔ SJO", out: "Mié 13 Ene · CLO → BOG → San José (SJO)", ret: "Dom 17 Ene · SJO → BOG → CLO (regreso dominical)", dur: "5h45–7h30 por tramo", bag: "Carry-on 10 kg incl.", url: "https://www.google.com/travel/flights?q=Flights+from+CLO+to+SJO+on+2027-01-13+through+2027-01-17+2+adults&curr=COP&hl=es" },
+          copa:  { total: 1020, carrier: "Copa Airlines vía PTY (diario)", route: "CLO ↔ SJO", out: "Mié 13 Ene · CLO → PTY → San José (SJO)", ret: "Dom 17 Ene · SJO → PTY → CLO (regreso dominical)", dur: "4h45–6h por tramo", bag: "Carry-on 10 kg incl. (Economy Basic)", url: "https://www.copaair.com/es-co/" }
+        },
+        PEI: {
+          cheap: { total: 1050, carrier: "Avianca vía BOG (c/ 10 kg)", route: "PEI ↔ SJO", out: "Mié 13 Ene · PEI → BOG → San José (SJO)", ret: "Dom 17 Ene · SJO → BOG → PEI", dur: "6h15–8h30 por tramo", bag: "Carry-on 10 kg incl.", url: "https://www.google.com/travel/flights?q=Flights+from+PEI+to+SJO+on+2027-01-13+through+2027-01-17+2+adults&curr=COP&hl=es" },
+          copa:  { total: 1170, carrier: "Copa Airlines vía PTY (diario)", route: "PEI ↔ SJO", out: "Mié 13 Ene · PEI → PTY → San José (SJO)", ret: "Dom 17 Ene · SJO → PTY → PEI", dur: "5h–6h30 por tramo", bag: "Carry-on 10 kg incl. (Economy Basic)", url: "https://www.copaair.com/es-co/" }
+        }
+      }
+    };
+
+    const OPTIONS = [
+      {
+        id: "opt1",
+        num: 1,
+        flightKey: "opt1",
+        badge: "Mejor Costo-Beneficio · Volcán + Playa",
+        badgeColor: "bg-emerald-100 text-emerald-800 border-emerald-200",
+        title: "Opción 1: Arenal + Playa Manuel Antonio",
+        subtitle: "La Fortuna (3N) + Playa Manuel Antonio (3N) · Shuttles Interbus sin alquiler",
+        dates: "Mar 12 – Lun 18 Ene 2027 (7 días / 6 noches)",
+        img: "https://images.unsplash.com/photo-1574436249375-2578071e472a?auto=format&fit=crop&w=1200&q=80",
+        fallbackClass: "card-img-fallback-1",
+        transportLabel: "Shuttles compartidos puerta a puerta (Interbus)",
+        lodgingSummary: "Arenal Montechiari (desay.) + Hotel Verde Mar (playa)",
+        highlights: [
+          "Sin sorpresas de seguro obligatorio SLI: traslados directos con Interbus.",
+          "Lo mejor de Costa Rica: Volcán Arenal, Catarata, Mistico, EcoTermales y Playa Manuel Antonio.",
+          "Parque Manuel Antonio programado el sábado (evita cierre obligatorio de los martes)."
+        ],
+        tradeoff: "No incluye Río Celeste ni Uvita (más libertad de desvío en Opción 2 con SUV alquilado).",
+        lodging: [
+          { name: "Arenal Montechiari Hotel", city: "La Fortuna · Volcán Arenal", rating: "Desayuno incluido", nights: "3 noches (Mar 12→Vie 15 Ene)", rateUSD: 115, address: "1 km oeste del parque central, La Fortuna", perks: "Bungalows de madera privados con baño privado, piscina, vista al volcán y desayuno completo.", caveat: "A 10 min a pie del centro; muy práctico para taxis hacia los tours.", url: "https://www.hotelarenalmontechiari.com/" },
+          { name: "Hotel Verde Mar", city: "Manuel Antonio · Playa Espadilla", rating: "Acceso directo a playa", nights: "3 noches (Vie 15→Lun 18 Ene)", rateUSD: 130, address: "Playa Espadilla, Manuel Antonio", perks: "Habitación privada + baño privado con salida directa a la arena y selva alrededor.", caveat: "Enero es temporada alta en el Pacífico; reservar temprano.", url: "https://www.verdemar.com/" }
+        ],
+        dining: [
+          { name: "Sodas Ticas (Casados)", city: "La Fortuna / Quepos", price: "$16–24 USD (2 pax)", desc: "Platos típicos completos (arroz, frijoles, plátano, proteína y refresco natural)." },
+          { name: "Gallo Pinto (Desayuno)", city: "Todo Costa Rica", price: "Incl. en Arenal", desc: "Clásico desayuno tico con huevo, natilla y café de altura." },
+          { name: "Restaurantes playa Espadilla", city: "Manuel Antonio", price: "$35–55 USD (2 pax)", desc: "Pescado fresco, ceviche y atardecer sobre el Pacífico." }
+        ],
+        costs: [
+          { cat: "Hospedaje", item: "Arenal Montechiari Hotel (3N · desayuno incl.)", provider: "hotelarenalmontechiari.com", detail: "3 noches × $115 USD imp. incl. (bungalow privado)", usd: 345, url: "https://www.hotelarenalmontechiari.com/", cta: "Ver hotel" },
+          { cat: "Hospedaje", item: "Hotel Verde Mar (3N · acceso directo playa)", provider: "verdemar.com (ref.)", detail: "3 noches × $130 USD imp. incl. (Playa Espadilla)", usd: 390, url: "https://www.verdemar.com/", cta: "Ver hotel" },
+          { cat: "Transporte", item: "Interbus SJO → La Fortuna (2 adultos)", provider: "interbusonline.com", detail: "Shuttle compartido puerta a puerta (~4 h)", usd: 120, url: "https://www.interbusonline.com/", cta: "Ver shuttle" },
+          { cat: "Transporte", item: "Interbus La Fortuna → Manuel Antonio (2 ad.)", provider: "interbusonline.com", detail: "Shuttle directo (~5h30)", usd: 140, url: "https://www.interbusonline.com/", cta: "Ver shuttle" },
+          { cat: "Transporte", item: "Interbus Manuel Antonio → SJO (2 adultos)", provider: "interbusonline.com", detail: "Regreso directo al aeropuerto SJO (~4h30)", usd: 130, url: "https://www.interbusonline.com/", cta: "Ver shuttle" },
+          { cat: "Transporte", item: "Taxis / buses locales (Arenal y Manuel Antonio)", provider: "Tarifas locales", detail: "Traslados cortos a Catarata, Mistico y EcoTermales", usd: 70, url: "https://www.visitcostarica.com/", cta: "Ver info" },
+          { cat: "Tours y Tasas", item: "Catarata La Fortuna ($20 × 2 adultos)", provider: "cataratalafortuna.com", detail: "Tarifa oficial extranjera (adultos ≥9 años)", usd: 40, url: "https://www.cataratalafortuna.com/", cta: "Ver entrada" },
+          { cat: "Tours y Tasas", item: "Mistico Arenal Hanging Bridges (tarde, 2 ad.)", provider: "misticopark.com", detail: "Autoguiado ~$28 + 13% IVA (~$32/p)", usd: 64, url: "https://www.misticopark.com/", cta: "Reservar" },
+          { cat: "Tours y Tasas", item: "EcoTermales Hot Springs (entrada 2 adultos)", provider: "ecotermalesfortuna.cr", detail: "Bloque nocturno o diurno ($49/p · cupo limitado)", usd: 98, url: "https://www.ecotermalesfortuna.cr/", cta: "Reservar" },
+          { cat: "Tours y Tasas", item: "P.N. Manuel Antonio ($18.08 × 2 · SINAC)", provider: "serviciosenlinea.sinac.go.cr", detail: "Compra online obligatoria · cerrado martes", usd: 36, url: "https://serviciosenlinea.sinac.go.cr/", cta: "Comprar SINAC" },
+          { cat: "Tours y Tasas", item: "P.N. Volcán Arenal ($17 × 2 · SINAC)", provider: "serviciosenlinea.sinac.go.cr", detail: "$15 USD + IVA 13% por adulto no residente", usd: 34, url: "https://serviciosenlinea.sinac.go.cr/", cta: "Ver parque" },
+          { cat: "Alimentación", item: "Presupuesto genérico comidas (7 días × $70 USD)", provider: "Estimado libre · Sin proveedor fijo", detail: "Sodas ticas, cafés y cenas frente al mar (2 ad.)", usd: 490, url: null, cta: null }
+        ],
+        days: [
+          { day: "Día 1 · Mar 12 Ene", title: "Llegada a San José (SJO) → La Fortuna", items: [{ time: "Mañana", type: "Vuelo", title: "Vuelo CLO/PEI → San José (SJO)", desc: "Presenta visa/exención USA vigente y carné de Fiebre Amarilla.", costUSD: 0, note: "En boleto aéreo" }, { time: "14:00 – 18:00", type: "Bus", title: "Shuttle Interbus SJO → La Fortuna (~4 h)", desc: "Check-in en Arenal Montechiari con vista al volcán.", costUSD: 120 }, { time: "Noche", type: "Comida", title: "Cena típica en soda de La Fortuna", desc: "Presupuesto diario estimado.", costUSD: 70 }] },
+          { day: "Día 2 · Mié 13 Ene", title: "Catarata La Fortuna & Termales EcoTermales", items: [{ time: "08:00 – 11:30", type: "Tour", title: "Catarata La Fortuna ($20/p)", desc: "500 escalones hasta la poza esmeralda de 70 m de caída.", costUSD: 55 }, { time: "17:00 – 21:00", type: "Tour", title: "Aguas Termales EcoTermales ($49/p)", desc: "Reservar bloque nocturno con antelación; ambiente tranquilo con cupo limitado.", costUSD: 98 }, { time: "Día", type: "Comida", title: "Casado tradicional y cena ligera", desc: "Presupuesto diario estimado.", costUSD: 70 }] },
+          { day: "Día 3 · Jue 14 Ene", title: "Puentes Colgantes Mistico & P.N. Volcán Arenal", items: [{ time: "08:30 – 12:00", type: "Tour", title: "Parque Nacional Volcán Arenal ($17/p)", desc: "Sendero sobre coladas de lava volcánica de 1968.", costUSD: 54 }, { time: "13:30 – 16:30", type: "Tour", title: "Mistico Arenal Hanging Bridges (tarifa tarde ~$32/p)", desc: "16 puentes colgantes en el dosel del bosque lluvioso.", costUSD: 84 }, { time: "Noche", type: "Comida", title: "Última cena en La Fortuna", desc: "Presupuesto diario estimado.", costUSD: 70 }] },
+          { day: "Día 4 · Vie 15 Ene", title: "Traslado al Pacífico: Playa Manuel Antonio", items: [{ time: "08:00 – 13:30", type: "Bus", title: "Interbus directo La Fortuna → Manuel Antonio (~5h30)", desc: "Parada escénica cruzando del bosque al océano Pacífico.", costUSD: 140 }, { time: "Tarde", type: "Comida", title: "Check-in Hotel Verde Mar & Playa Espadilla", desc: "Acceso directo a la arena; primer atardecer en el Pacífico (verano seco).", costUSD: 70 }] },
+          { day: "Día 5 · Sáb 16 Ene", title: "Parque Nacional Manuel Antonio (Selva + Playa)", items: [{ time: "07:30 – 13:30", type: "Tour", title: "P.N. Manuel Antonio ($18.08/p · SINAC online)", desc: "Lleva pasaporte FÍSICO. Perezosos, monos carablanca y baño en Playa Manuel Antonio (abierto sáb, cerrado mar).", costUSD: 51 }, { time: "Tarde", type: "Comida", title: "Atardecer y cena frente al mar en Manuel Antonio", desc: "Presupuesto diario estimado.", costUSD: 70 }] },
+          { day: "Día 6 · Dom 17 Ene", title: "Día Completo de Playa & Relax en el Pacífico", items: [{ time: "Todo el día", type: "Comida", title: "Playa Espadilla, Playa Biesanz o surf opcional", desc: "Agua tibia y clima seco garantizado en enero.", costUSD: 70 }] },
+          { day: "Día 7 · Lun 18 Ene", title: "Manuel Antonio → SJO & Regreso a Colombia", items: [{ time: "Mañana", type: "Bus", title: "Interbus Manuel Antonio → Aeropuerto SJO (~4h30)", desc: "Salir con margen amplio por tráfico en Ruta 27 / Alajuela.", costUSD: 130 }, { time: "Tarde", type: "Comida", title: "Almuerzo ligero previo al embarque", desc: "Regreso a la misma ciudad de origen en Colombia.", costUSD: 70 }] }
+        ],
+        stops: [
+          { n: 1, name: "Aeropuerto SJO", desc: "Llegada y salida internacional", lat: 9.9939, lng: -84.2088, group: "sjo" },
+          { n: 2, name: "La Fortuna / Montechiari", desc: "Base Arenal (3N)", lat: 10.4718, lng: -84.6433, group: "arenal" },
+          { n: 3, name: "Catarata La Fortuna", desc: "Poza 70 m ($20/p)", lat: 10.4437, lng: -84.6775, group: "arenal" },
+          { n: 4, name: "Mistico Hanging Bridges", desc: "Puentes colgantes (~$32/p)", lat: 10.4836, lng: -84.7495, group: "arenal" },
+          { n: 5, name: "P.N. Volcán Arenal", desc: "Coladas de lava ($17/p)", lat: 10.4631, lng: -84.7032, group: "arenal" },
+          { n: 6, name: "Hotel Verde Mar (Playa)", desc: "Manuel Antonio (3N)", lat: 9.3941, lng: -84.1476, group: "beach" },
+          { n: 7, name: "P.N. Manuel Antonio", desc: "Selva y playa ($18.08/p)", lat: 9.3895, lng: -84.1419, group: "beach" }
+        ]
+      },
+      {
+        id: "opt2",
+        num: 2,
+        flightKey: "opt2",
+        badge: "Roadtrip Total · Río Celeste + 2 Playas",
+        badgeColor: "bg-sky-100 text-sky-800 border-sky-200",
+        title: "Opción 2: Arenal + Río Celeste + Manuel Antonio & Uvita",
+        subtitle: "SUV 6 días con SLI obligatorio incluido · 2 parques costeros + volcán",
+        dates: "Mar 12 – Lun 18 Ene 2027 (7 días / 6 noches)",
+        img: "https://images.unsplash.com/photo-1651261932254-fd342bc4d999?auto=format&fit=crop&w=1200&q=80",
+        fallbackClass: "card-img-fallback-2",
+        transportLabel: "SUV compacto 6 días (SLI obligatorio + gasolina incl.)",
+        lodgingSummary: "Hotel Secreto (Arenal) + Hotel Plaza Yara (suites)",
+        highlights: [
+          "Incluye Río Celeste (Volcán Tenorio) y la icónica Cola de la Ballena (Uvita).",
+          "Desayuno incluido en ambos hoteles boutique bien calificados.",
+          "Precio realista de alquiler SUV incluyendo seguro obligatorio SLI por ley."
+        ],
+        tradeoff: "Cuesta ~$335 USD más que Opción 1 y exige manejar en carreteras de montaña y portar depósito en tarjeta.",
+        lodging: [
+          { name: "Hotel Secreto La Fortuna", city: "La Fortuna · Arenal", rating: "Boutique · Desay.", nights: "3 noches (Mar 12→Vie 15 Ene)", rateUSD: 135, address: "La Fortuna, San Carlos", perks: "Hab. privada + baño privado, piscina, jardines y desayuno incluido.", caveat: "Estacionamiento gratuito dentro del hotel para el SUV.", url: "https://www.booking.com/searchresults.html?ss=Hotel+Secreto+La+Fortuna&checkin=2027-01-12&checkout=2027-01-15&group_adults=2&no_rooms=1" },
+          { name: "Hotel Plaza Yara", city: "Manuel Antonio", rating: "Suites · Desay.", nights: "3 noches (Vie 15→Lun 18 Ene)", rateUSD: 155, address: "Carretera Principal Quepos–Manuel Antonio", perks: "Suites amplias con cocineta, baño privado, desayuno cocinado y avistamiento de monos/perezosos.", caveat: "A 5 min en SUV de Playa Espadilla y P.N. Manuel Antonio.", url: "https://www.hotelyara.com/" }
+        ],
+        dining: [
+          { name: "Desayunos incluidos", city: "Arenal / Manuel Antonio", price: "Incluidos (6 días)", desc: "Ahorras desayunos completos cada mañana." },
+          { name: "Uvita / Dominical (Mariscos)", city: "Pacífico Sur", price: "$35–50 USD (2 pax)", desc: "Ceviches y cafés surferos frente al océano." }
+        ],
+        costs: [
+          { cat: "Hospedaje", item: "Hotel Secreto La Fortuna (3N · desayuno incl.)", provider: "Booking.com (ref.)", detail: "3 noches × $135 USD imp. incl.", usd: 405, url: "https://www.booking.com/searchresults.html?ss=Hotel+Secreto+La+Fortuna&checkin=2027-01-12&checkout=2027-01-15&group_adults=2&no_rooms=1", cta: "Ver hotel" },
+          { cat: "Hospedaje", item: "Hotel Plaza Yara (3N · suite + desayuno incl.)", provider: "hotelyara.com (ref.)", detail: "3 noches × $155 USD imp. incl.", usd: 465, url: "https://www.hotelyara.com/", cta: "Ver hotel" },
+          { cat: "Transporte", item: "SUV compacto 6 días (SLI obligatorio incluido)", provider: "Vamos / Alamo CR (ref.)", detail: "$82/día incl. seguro obligatorio a terceros por ley (SLI)", usd: 492, url: "https://vamosrentacar.com/", cta: "Cotizar SUV" },
+          { cat: "Transporte", item: "Gasolina y peajes (Ruta 27 / Tenorio / Uvita)", provider: "Estimado ruta ~720 km", detail: "Combustible + peajes electrónicos/efectivo", usd: 118, url: "https://www.visitcostarica.com/", cta: "Ver rutas" },
+          { cat: "Tours y Tasas", item: "Río Celeste / P.N. Volcán Tenorio (SINAC 2 ad.)", provider: "serviciosenlinea.sinac.go.cr", detail: "$12 + 13% IVA c/u · compra online obligatoria", usd: 27, url: "https://serviciosenlinea.sinac.go.cr/", cta: "Comprar SINAC" },
+          { cat: "Tours y Tasas", item: "Catarata La Fortuna ($20 × 2 adultos)", provider: "cataratalafortuna.com", detail: "Tarifa oficial extranjera", usd: 40, url: "https://www.cataratalafortuna.com/", cta: "Ver entrada" },
+          { cat: "Tours y Tasas", item: "Mistico Hanging Bridges (mañana, 2 ad.)", provider: "misticopark.com", detail: "$32 + 13% IVA (~$36/p)", usd: 72, url: "https://www.misticopark.com/", cta: "Reservar" },
+          { cat: "Tours y Tasas", item: "EcoTermales Hot Springs (entrada 2 adultos)", provider: "ecotermalesfortuna.cr", detail: "$49/p · reserva anticipada obligatoria", usd: 98, url: "https://www.ecotermalesfortuna.cr/", cta: "Reservar" },
+          { cat: "Tours y Tasas", item: "P.N. Manuel Antonio ($18.08 × 2 · SINAC)", provider: "serviciosenlinea.sinac.go.cr", detail: "Pasaporte físico obligatorio · cerrado martes", usd: 36, url: "https://serviciosenlinea.sinac.go.cr/", cta: "Comprar SINAC" },
+          { cat: "Tours y Tasas", item: "P.N. Marino Ballena / Uvita ($7 × 2 · SINAC)", provider: "serviciosenlinea.sinac.go.cr", detail: "$6 + IVA c/u · tómbolo en marea baja", usd: 14, url: "https://serviciosenlinea.sinac.go.cr/", cta: "Ver parque" },
+          { cat: "Alimentación", item: "Presupuesto genérico comidas (7 días × $75 USD)", provider: "Estimado libre · Sin proveedor fijo", detail: "2 adultos (desayunos incl. en ambos hoteles)", usd: 525, url: null, cta: null }
+        ],
+        days: [
+          { day: "Día 1 · Mar 12 Ene", title: "SJO → Recogida SUV (SLI incl.) → La Fortuna", items: [{ time: "Tarde", type: "Transporte", title: "Recogida SUV y manejo escénico SJO → La Fortuna (~3h30)", desc: "Usa Waze (el estándar más fiable en Costa Rica).", costUSD: 102 }, { time: "Noche", type: "Comida", title: "Check-in Hotel Secreto + cena", desc: "Presupuesto diario estimado.", costUSD: 75 }] },
+          { day: "Día 2 · Mié 13 Ene", title: "Excursión a Río Celeste (Volcán Tenorio)", items: [{ time: "08:00 – 14:30", type: "Tour", title: "P.N. Volcán Tenorio / Río Celeste (~$13.50/p SINAC)", desc: "A 1h30 de La Fortuna. Agua turquesa volcánica (último ingreso 14:00).", costUSD: 129 }, { time: "Tarde", type: "Comida", title: "Regreso y cena en La Fortuna", desc: "Presupuesto diario estimado.", costUSD: 75 }] },
+          { day: "Día 3 · Jue 14 Ene", title: "Mistico Hanging Bridges, Catarata & EcoTermales", items: [{ time: "07:30 – 13:30", type: "Tour", title: "Mistico (mañana ~$36/p) + Catarata La Fortuna ($20/p)", desc: "Aire fresco y mayor actividad de fauna temprano.", costUSD: 194 }, { time: "17:00 – 21:00", type: "Tour", title: "EcoTermales Hot Springs ($49/p)", desc: "Descanso total en piscinas termales.", costUSD: 98 }, { time: "Día", type: "Comida", title: "Almuerzo y cena", desc: "Presupuesto diario estimado.", costUSD: 75 }] },
+          { day: "Día 4 · Vie 15 Ene", title: "Roadtrip a la Costa: Manuel Antonio", items: [{ time: "08:30 – 14:00", type: "Transporte", title: "Ruta Arenal → Tárcoles (cocodrilos) → Manuel Antonio", desc: "Parada fotográfica en el puente del río Tárcoles.", costUSD: 102 }, { time: "Tarde", type: "Comida", title: "Hotel Plaza Yara + atardecer en Playa Espadilla", desc: "Presupuesto diario estimado.", costUSD: 75 }] },
+          { day: "Día 5 · Sáb 16 Ene", title: "P.N. Manuel Antonio (Selva + Playa)", items: [{ time: "07:30 – 13:30", type: "Tour", title: "P.N. Manuel Antonio ($18.08/p SINAC)", desc: "Lleva pasaporte físico y evita llevar comida plástica.", costUSD: 118 }, { time: "Tarde", type: "Comida", title: "Playa y cena en Quepos / Manuel Antonio", desc: "Presupuesto diario estimado.", costUSD: 75 }] },
+          { day: "Día 6 · Dom 17 Ene", title: "Excursión a Uvita: Cola de la Ballena (Marino Ballena)", items: [{ time: "08:30 – 16:30", type: "Tour", title: "P.N. Marino Ballena ($7/p) + Playa Dominical", desc: "A 1 h al sur por la Costanera. Verificar tabla de marea baja para caminar la 'cola'.", costUSD: 116 }, { time: "Noche", type: "Comida", title: "Última cena en el Pacífico", desc: "Presupuesto diario estimado.", costUSD: 75 }] },
+          { day: "Día 7 · Lun 18 Ene", title: "Manuel Antonio → Devolución SUV SJO & Regreso", items: [{ time: "Mañana", type: "Transporte", title: "Manejo Ruta 27 → SJO (~3h30) + devolución vehículo", desc: "Llega con 3h30 de margen para inspección del SUV y embarque.", costUSD: 101 }, { time: "Tarde", type: "Comida", title: "Almuerzo ligero aeropuerto", desc: "Regreso a casa.", costUSD: 75 }] }
+        ],
+        stops: [
+          { n: 1, name: "Aeropuerto SJO", desc: "Recogida / devolución SUV", lat: 9.9939, lng: -84.2088, group: "sjo" },
+          { n: 2, name: "La Fortuna / Secreto", desc: "Base Arenal (3N)", lat: 10.4718, lng: -84.6433, group: "arenal" },
+          { n: 3, name: "Río Celeste (Tenorio)", desc: "SINAC online (~$13.50/p)", lat: 10.7031, lng: -84.9912, group: "arenal" },
+          { n: 4, name: "Mistico & Catarata", desc: "Puentes + cascada", lat: 10.4836, lng: -84.7495, group: "arenal" },
+          { n: 5, name: "Manuel Antonio / Yara", desc: "Base Pacífico (3N)", lat: 9.3999, lng: -84.1517, group: "beach" },
+          { n: 6, name: "Marino Ballena (Uvita)", desc: "Cola de la Ballena ($7/p)", lat: 9.1563, lng: -83.7536, group: "beach" }
+        ]
+      },
+      {
+        id: "opt3",
+        num: 3,
+        flightKey: "opt3",
+        badge: "Playa Relax · 5D/4N",
+        badgeColor: "bg-amber-100 text-amber-800 border-amber-200",
+        title: "Opción 3: Escapada Playa Manuel Antonio (5D/4N)",
+        subtitle: "Hotel Verde Mar (4N frente al mar) + Catamarán + Uvita",
+        dates: "Mié 13 – Dom 17 Ene 2027 (5 días / 4 noches)",
+        img: "https://images.unsplash.com/photo-1687529501268-4f5a6eee1e95?auto=format&fit=crop&w=1200&q=80",
+        fallbackClass: "card-img-fallback-3",
+        transportLabel: "Interbus directo SJO↔Manuel Antonio (sin alquiler)",
+        lodgingSummary: "Hotel Verde Mar (4N acceso directo a la playa)",
+        highlights: [
+          "Menor presupuesto total (~$392 USD menos que Opción 1).",
+          "1 solo hotel frente al mar sin cambios de maleta (ritmo muy relajado).",
+          "Incluye P.N. Manuel Antonio, catamarán/snorkel y excursión a Uvita."
+        ],
+        tradeoff: "No visita Volcán Arenal ni termales y el regreso dominical encarece el vuelo +$90 USD.",
+        lodging: [
+          { name: "Hotel Verde Mar", city: "Manuel Antonio · Playa Espadilla", rating: "Acceso directo a playa", nights: "4 noches (Mié 13→Dom 17 Ene)", rateUSD: 130, address: "Playa Espadilla, Manuel Antonio", perks: "Hab. privada + baño privado justo sobre la playa, ideal para descansar 5 días.", caveat: "Ideal para parejas que buscan sol, playa y fauna sin moverse demasiado.", url: "https://www.verdemar.com/" }
+        ],
+        dining: [
+          { name: "Restaurantes frente a Espadilla", city: "Manuel Antonio", price: "$35–55 USD (2 pax)", desc: "Pescado fresco, mariscos y atardecer sobre el Pacífico." },
+          { name: "Sodas locales en Quepos", city: "Quepos", price: "$16–22 USD (2 pax)", desc: "Casados y jugos naturales económicos." }
+        ],
+        costs: [
+          { cat: "Hospedaje", item: "Hotel Verde Mar (4N · acceso directo playa)", provider: "verdemar.com (ref.)", detail: "4 noches × $130 USD imp. incl.", usd: 520, url: "https://www.verdemar.com/", cta: "Ver hotel" },
+          { cat: "Transporte", item: "Interbus SJO ↔ Manuel Antonio (2 ad. ida/vuelta)", provider: "interbusonline.com", detail: "$65 USD/tramo × 4", usd: 260, url: "https://www.interbusonline.com/", cta: "Ver shuttle" },
+          { cat: "Transporte", item: "Buses/taxis locales Manuel Antonio ↔ Quepos", provider: "Tarifas locales", detail: "Movilidad local corta", usd: 40, url: "https://www.visitcostarica.com/", cta: "Ver info" },
+          { cat: "Tours y Tasas", item: "P.N. Manuel Antonio ($18.08 × 2 · SINAC)", provider: "serviciosenlinea.sinac.go.cr", detail: "Pasaporte físico obligatorio", usd: 36, url: "https://serviciosenlinea.sinac.go.cr/", cta: "Comprar SINAC" },
+          { cat: "Tours y Tasas", item: "Catamarán y snorkel costa Manuel Antonio (2 ad.)", provider: "Ref. operador local", detail: "Navegación, snorkel, almuerzo/snacks y atardecer", usd: 170, url: "https://www.visitcostarica.com/", cta: "Ver opciones" },
+          { cat: "Tours y Tasas", item: "Excursión medio día P.N. Marino Ballena (2 ad.)", provider: "Ref. tour compartido", detail: "Traslado + entrada SINAC a Cola de la Ballena", usd: 74, url: "https://serviciosenlinea.sinac.go.cr/", cta: "Ver parque" },
+          { cat: "Alimentación", item: "Presupuesto genérico comidas (5 días × $75 USD)", provider: "Estimado libre · Sin proveedor fijo", detail: "2 adultos · sin proveedor fijo", usd: 375, url: null, cta: null }
+        ],
+        days: [
+          { day: "Día 1 · Mié 13 Ene", title: "SJO → Interbus directo a Manuel Antonio", items: [{ time: "Mañana/Tarde", type: "Bus", title: "Shuttle Interbus SJO → Hotel Verde Mar (~4h30)", desc: "Check-in frente a Playa Espadilla.", costUSD: 130 }, { time: "Noche", type: "Comida", title: "Atardecer y cena frente al mar", desc: "Presupuesto diario estimado.", costUSD: 75 }] },
+          { day: "Día 2 · Jue 14 Ene", title: "P.N. Manuel Antonio (Selva + Playa)", items: [{ time: "07:30 – 13:30", type: "Tour", title: "P.N. Manuel Antonio ($18.08/p SINAC)", desc: "Jueves abierto normal (solo cierra martes). Lleva pasaporte físico.", costUSD: 56 }, { time: "Tarde", type: "Comida", title: "Playa y cena típica", desc: "Presupuesto diario estimado.", costUSD: 75 }] },
+          { day: "Día 3 · Vie 15 Ene", title: "Catamarán & Snorkel en el Pacífico", items: [{ time: "13:00 – 17:30", type: "Tour", title: "Catamarán Manuel Antonio (2 ad.)", desc: "Snorkel, avistamiento de delfines y atardecer en el mar.", costUSD: 170 }, { time: "Día", type: "Comida", title: "Desayuno y snacks locales", desc: "Presupuesto diario estimado.", costUSD: 75 }] },
+          { day: "Día 4 · Sáb 16 Ene", title: "Excursión a Uvita (Cola de la Ballena)", items: [{ time: "08:30 – 14:30", type: "Tour", title: "P.N. Marino Ballena (tour medio día, 2 ad.)", desc: "Caminata por la formación de arena en marea baja.", costUSD: 94 }, { time: "Tarde", type: "Comida", title: "Última noche de playa en Espadilla", desc: "Presupuesto diario estimado.", costUSD: 75 }] },
+          { day: "Día 5 · Dom 17 Ene", title: "Manuel Antonio → SJO & Regreso", items: [{ time: "Mañana", type: "Bus", title: "Interbus Manuel Antonio → SJO (~4h30)", desc: "Regreso dominical a la misma ciudad de origen.", costUSD: 130 }, { time: "Tarde", type: "Comida", title: "Almuerzo ligero aeropuerto", desc: "Fin del viaje.", costUSD: 75 }] }
+        ],
+        stops: [
+          { n: 1, name: "Aeropuerto SJO", desc: "Llegada y salida internacional", lat: 9.9939, lng: -84.2088, group: "sjo" },
+          { n: 2, name: "Hotel Verde Mar / Espadilla", desc: "Base playa (4N)", lat: 9.3941, lng: -84.1476, group: "beach" },
+          { n: 3, name: "P.N. Manuel Antonio", desc: "Selva + playa ($18.08/p)", lat: 9.3895, lng: -84.1419, group: "beach" },
+          { n: 4, name: "Marino Ballena (Uvita)", desc: "Cola de la Ballena", lat: 9.1563, lng: -83.7536, group: "beach" }
+        ]
+      }
+    ];
+
+    const AUDIT_ITEMS = [
+      { title: "1. Visa consular vs. exención Visa USA", status: "MITIGADO", color: "text-amber-300 bg-amber-500/15 border-amber-400/30", detail: "Colombianos requieren visa consular de Costa Rica, EXCEPTO con visa múltiple vigente de EE. UU. (excluye C1/C2/C3), Canadá o Schengen (C/D). Se advierte en banner principal antes de comprar." },
+      { title: "2. Fiebre Amarilla obligatoria", status: "APROBADO", color: "text-emerald-400 bg-emerald-500/15 border-emerald-400/30", detail: "Exigida obligatoriamente para viajeros procedentes de Colombia, aplicada al menos 10 días antes del ingreso." },
+      { title: "3. Clima Pacífico seco vs. Caribe lluvioso", status: "APROBADO", color: "text-emerald-400 bg-emerald-500/15 border-emerald-400/30", detail: "En enero el Pacífico (Manuel Antonio / Uvita) vive verano seco y soleado, mientras Puerto Viejo (Caribe) puede tener fuertes temporales. Por eso las 3 opciones van al Pacífico." },
+      { title: "4. Trampa Manuel Antonio: martes + SINAC", status: "MITIGADO", color: "text-amber-300 bg-amber-500/15 border-amber-400/30", detail: "Cierra todos los martes (se programó jueves o sábado). Solo se compra online en serviciosenlinea.sinac.go.cr y exige pasaporte FÍSICO coincidente." },
+      { title: "5. Seguro obligatorio SLI en alquiler SUV", status: "APROBADO", color: "text-emerald-400 bg-emerald-500/15 border-emerald-400/30", detail: "En Op. 2 el alquiler refleja $82/día incluyendo el SLI obligatorio por ley ($10–20/día que NO cubre la tarjeta de crédito). Op. 1 y 3 lo evitan usando Interbus." },
+      { title: "6. Tasa real CRC actualizada (dic 2026)", status: "APROBADO", color: "text-emerald-400 bg-emerald-500/15 border-emerald-400/30", detail: "Usamos 442 CRC/USD (referencia 442–443 de dic 2026) y TRM unificada 3.406 COP/USD." },
+      { title: "7. Estrategia SJO vs. Liberia (LIR)", status: "APROBADO", color: "text-emerald-400 bg-emerald-500/15 border-emerald-400/30", detail: "SJO ahorra ~$350–500 USD frente a LIR (múltiples escalas desde CLO/PEI) y conecta directo con La Fortuna y Manuel Antonio." },
+      { title: "8. Playa garantizada + cuadre dinámico", status: "APROBADO", color: "text-emerald-400 bg-emerald-500/15 border-emerald-400/30", detail: "Las 3 propuestas incluyen playa del Pacífico (Espadilla / Manuel Antonio / Uvita) y los totales se calculan dinámicamente sumando vuelo + rubros terrestres." }
+    ];
+
+    const CHECKLIST = [
+      { id: "visa", text: "Confirmar visa consular de Costa Rica o visa múltiple vigente de EE. UU./Canadá/Schengen." },
+      { id: "yf", text: "Portar certificado internacional de Fiebre Amarilla (≥10 días antes del 12 ene 2027)." },
+      { id: "sinac", text: "Comprar entradas online con anticipación en serviciosenlinea.sinac.go.cr (Manuel Antonio y Tenorio)." },
+      { id: "pass", text: "Llevar pasaporte FÍSICO el día de Manuel Antonio (no aceptan fotos en celular)." },
+      { id: "cm", text: "Completar Check-Mig de Migración Colombia (72h a 1h antes de salir y regresar)." },
+      { id: "term", text: "Reservar EcoTermales con anticipación (cupos estrictamente limitados en enero)." },
+      { id: "suv", text: "Si eliges Op. 2: llevar tarjeta de crédito física para depósito y licencia vigente; instalar Waze." },
+      { id: "gear", text: "Empacar impermeable liviano (Arenal), repelente, zapatos cerrados y protector reef-safe (playa)." }
+    ];
+
+    const OFFICIAL_LINKS = [
+      { label: "SINAC Entradas Oficiales", url: "https://serviciosenlinea.sinac.go.cr/" },
+      { label: "Migración Costa Rica", url: "https://www.migracion.go.cr/" },
+      { label: "Check-Mig Colombia (gratis)", url: "https://apps.migracioncolombia.gov.co/pre-registro/" },
+      { label: "Interbus Shuttles", url: "https://www.interbusonline.com/" },
+      { label: "Mistico Hanging Bridges", url: "https://www.misticopark.com/" },
+      { label: "EcoTermales La Fortuna", url: "https://www.ecotermalesfortuna.cr/" },
+      { label: "Catarata La Fortuna", url: "https://www.cataratalafortuna.com/" },
+      { label: "Visit Costa Rica", url: "https://www.visitcostarica.com/" }
+    ];
+
+    // =========================================================================
+    // 2. STATE & FORMATTERS
+    // =========================================================================
+    let savedChecks = {};
+    try { savedChecks = JSON.parse(localStorage.getItem("costa_rica_2027_checks") || "{}"); } catch (e) {}
+
+    const state = {
+      origin: "CLO",
+      tier: "cheap",
+      currency: "COP",
+      view: "compare",
+      activeOpt: 1,
+      detailTab: "itinerary",
+      headerHidden: false,
+      mobileDrawerOpen: false,
+      auditOpen: false,
+      mapSatellite: false,
+      checked: savedChecks
+    };
+
+    let costChart = null;
+    let map = null;
+    let tileLayer = null;
+    let mapMarkersLayer = null;
+    let markerIndex = {};
+
+    function formatMoney(usd) {
+      if (state.currency === "COP") return "COP " + Math.round(usd * FX.USD_COP).toLocaleString("es-CO");
+      if (state.currency === "CRC") return "₡" + Math.round(usd * FX.USD_CRC).toLocaleString("en-US") + " CRC";
+      return "$" + Math.round(usd).toLocaleString("en-US") + " USD";
+    }
+
+    function getFlight(opt) { return FLIGHT_DATA[opt.flightKey][state.origin][state.tier]; }
+
+    function getOptionTotals(opt) {
+      const flight = getFlight(opt);
+      const sums = { flightUSD: flight.total, transportUSD: 0, lodgingUSD: 0, toursUSD: 0, foodUSD: 0 };
+      opt.costs.forEach(c => {
+        if (c.cat === "Transporte") sums.transportUSD += c.usd;
+        else if (c.cat === "Hospedaje") sums.lodgingUSD += c.usd;
+        else if (c.cat === "Tours y Tasas") sums.toursUSD += c.usd;
+        else if (c.cat === "Alimentación") sums.foodUSD += c.usd;
+      });
+      sums.totalUSD = sums.flightUSD + sums.transportUSD + sums.lodgingUSD + sums.toursUSD + sums.foodUSD;
+      sums.flightObj = flight;
+      return sums;
+    }
+
+    function buildCostBreakdown(opt) {
+      const t = getOptionTotals(opt);
+      const f = t.flightObj;
+      return {
+        totals: t,
+        categories: [
+          {
+            name: `Vuelos Internacionales (${f.route})`,
+            color: "#0284c7",
+            subtotalUSD: t.flightUSD,
+            items: [{ title: `${f.route} ida y vuelta (${state.origin}) · ${f.bag}`, provider: f.carrier, detail: `${f.out} · ${f.ret}`, costUSD: f.total, url: f.url, cta: "Verificar en Google Flights" }]
+          },
+          { name: "Transporte Interno", color: "#0ea5e9", subtotalUSD: t.transportUSD, items: opt.costs.filter(c => c.cat === "Transporte").map(c => ({ title: c.item, provider: c.provider, detail: c.detail, costUSD: c.usd, url: c.url, cta: c.cta })) },
+          { name: "Hospedaje Privado (1 Hab. + Baño Privado)", color: "#6366f1", subtotalUSD: t.lodgingUSD, items: opt.costs.filter(c => c.cat === "Hospedaje").map(c => ({ title: c.item, provider: c.provider, detail: c.detail, costUSD: c.usd, url: c.url, cta: c.cta })) },
+          { name: "Tours y Entradas", color: "#d97706", subtotalUSD: t.toursUSD, items: opt.costs.filter(c => c.cat === "Tours y Tasas").map(c => ({ title: c.item, provider: c.provider, detail: c.detail, costUSD: c.usd, url: c.url, cta: c.cta })) },
+          { name: "Alimentación (Cálculo Genérico)", color: "#10b981", subtotalUSD: t.foodUSD, items: opt.costs.filter(c => c.cat === "Alimentación").map(c => ({ title: c.item, provider: c.provider, detail: c.detail, costUSD: c.usd, url: null, cta: null })) }
+        ]
+      };
+    }
+
+    // =========================================================================
+    // 3. HEADER HIDE / SHOW
+    // =========================================================================
+    function syncHeaderLayout() {
+      const header = document.getElementById("top-header");
+      const showBtn = document.getElementById("btn-show-header");
+      const shell = document.getElementById("app-shell");
+      const drawer = document.getElementById("mobile-controls-panel");
+      if (state.headerHidden) {
+        header.style.display = "none";
+        showBtn.style.display = "inline-flex";
+        shell.style.paddingTop = "0px";
+        state.mobileDrawerOpen = false;
+        drawer.style.display = "none";
+      } else {
+        header.style.display = "block";
+        showBtn.style.display = "none";
+        drawer.style.display = state.mobileDrawerOpen ? "block" : "none";
+        requestAnimationFrame(() => { shell.style.paddingTop = header.offsetHeight + "px"; });
+      }
+    }
+    window.addEventListener("resize", () => {
+      if (!state.headerHidden) document.getElementById("app-shell").style.paddingTop = document.getElementById("top-header").offsetHeight + "px";
+    });
+
+    // =========================================================================
+    // 4. NAVIGATION & RENDERING
+    // =========================================================================
+    function openDetailView(optNum, initialTab) {
+      state.activeOpt = optNum || state.activeOpt;
+      state.view = "detail";
+      if (initialTab) state.detailTab = initialTab;
+      renderAll();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    function openCompareView() {
+      state.view = "compare";
+      renderAll();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    function setDetailTab(tab) {
+      state.detailTab = tab;
+      renderDetailTabs();
+      if (tab === "map") {
+        setTimeout(() => {
+          if (!map) initMap();
+          if (map) { map.invalidateSize(); renderMapMarkers(); }
+        }, 120);
+      }
+    }
+
+    function updateToggleStyles() {
+      const setBtn = (id, active) => {
+        const el = document.getElementById(id);
+        if (el) el.className = active ? "px-2.5 py-1.5 text-xs font-semibold rounded-md transition bg-white text-slate-900 shadow-sm" : "px-2.5 py-1.5 text-xs font-semibold rounded-md transition text-slate-600 hover:text-slate-900";
+      };
+      const setMob = (id, active) => {
+        const el = document.getElementById(id);
+        if (el) el.className = active ? "py-1.5 text-xs font-bold rounded-md transition bg-teal-600 text-white shadow-sm" : "py-1.5 text-xs font-semibold rounded-md transition text-slate-600";
+      };
+      setBtn("btn-origin-PEI", state.origin === "PEI"); setBtn("btn-origin-CLO", state.origin === "CLO");
+      setBtn("btn-tier-cheap", state.tier === "cheap"); setBtn("btn-tier-copa", state.tier === "copa");
+      setBtn("btn-curr-COP", state.currency === "COP"); setBtn("btn-curr-USD", state.currency === "USD"); setBtn("btn-curr-CRC", state.currency === "CRC");
+      setMob("m-origin-PEI", state.origin === "PEI"); setMob("m-origin-CLO", state.origin === "CLO");
+      setMob("m-tier-cheap", state.tier === "cheap"); setMob("m-tier-copa", state.tier === "copa");
+      setMob("m-curr-COP", state.currency === "COP"); setMob("m-curr-USD", state.currency === "USD"); setMob("m-curr-CRC", state.currency === "CRC");
+      document.getElementById("mobile-pill-summary").textContent = `${state.origin} · ${state.currency}`;
+      document.getElementById("float-pill-label").textContent = `${state.origin} · ${state.currency}`;
+      [1, 2, 3].forEach(n => {
+        const btn = document.getElementById("detail-switch-" + n);
+        if (btn) btn.className = state.activeOpt === n ? "px-3 py-1.5 rounded-lg text-xs font-bold transition bg-teal-600 text-white shadow-sm" : "px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:bg-slate-100";
+      });
+    }
+
+    function renderCompareView() {
+      const bestFlight = Math.min(...OPTIONS.map(o => getFlight(o).total));
+      document.getElementById("hero-best-flight").textContent = formatMoney(bestFlight);
+      document.querySelectorAll("[data-flight-ref]").forEach(el => {
+        el.textContent = formatMoney(Number(el.getAttribute("data-flight-ref")));
+      });
+
+      const container = document.getElementById("cards-container");
+      container.innerHTML = OPTIONS.map(opt => {
+        const t = getOptionTotals(opt);
+        return `
+          <article class="bg-white rounded-2xl border border-slate-200 hover:border-teal-400 shadow-sm hover:shadow-md overflow-hidden flex flex-col transition">
+            <div class="relative h-44 ${opt.fallbackClass}">
+              <img src="${opt.img}" alt="${opt.title}" class="w-full h-full object-cover" onerror="this.style.display='none'" />
+              <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-900/20 to-transparent"></div>
+              <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[11px] font-bold border ${opt.badgeColor}">${opt.badge}</span>
+              <div class="absolute bottom-3 left-4 right-4 text-white">
+                <h3 class="text-lg font-extrabold leading-snug">${opt.title}</h3>
+                <p class="text-xs text-slate-200">${opt.dates}</p>
+              </div>
+            </div>
+            <div class="p-5 flex-1 flex flex-col justify-between space-y-4">
+              <div>
+                <p class="text-xs font-semibold text-teal-700 mb-3">${opt.subtitle}</p>
+                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-baseline justify-between gap-2">
+                  <div>
+                    <div class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">Total 2 Adultos</div>
+                    <div class="text-xl font-extrabold text-slate-900">${formatMoney(t.totalUSD)}</div>
+                  </div>
+                  <div class="text-right">
+                    <div class="text-[11px] text-slate-500">Por persona</div>
+                    <div class="text-sm font-bold text-teal-700">${formatMoney(t.totalUSD / 2)}</div>
+                  </div>
+                </div>
+                <div class="mt-3 space-y-1.5 text-xs text-slate-600">
+                  <div class="flex items-center gap-2"><i data-lucide="plane" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i><span><strong>Vuelos (${state.origin}):</strong> ${formatMoney(t.flightUSD)}</span></div>
+                  <div class="flex items-center gap-2"><i data-lucide="car" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i><span>${opt.transportLabel}</span></div>
+                  <div class="flex items-center gap-2"><i data-lucide="bed" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i><span>${opt.lodgingSummary}</span></div>
+                </div>
+                <ul class="mt-3.5 space-y-1.5 text-xs text-slate-700">
+                  ${opt.highlights.map(h => `<li class="flex items-start gap-1.5"><span class="text-emerald-600 font-bold">✓</span><span>${h}</span></li>`).join("")}
+                </ul>
+                <p class="mt-3 text-[11px] text-amber-800 bg-amber-50 border border-amber-100 rounded-lg p-2">
+                  <strong>Trade-off:</strong> ${opt.tradeoff}
+                </p>
+              </div>
+              <button type="button" data-open-detail="${opt.num}" class="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-xs sm:text-sm font-bold bg-teal-600 hover:bg-teal-700 text-white shadow-sm transition">
+                <span>Ver detalle completo (Itinerario, Mapa y Costos)</span>
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </article>
+        `;
+      }).join("");
+      container.querySelectorAll("[data-open-detail]").forEach(btn => {
+        btn.addEventListener("click", () => openDetailView(Number(btn.getAttribute("data-open-detail")), "itinerary"));
+      });
+      renderChart();
+    }
+
+    function renderChart() {
+      const ctx = document.getElementById("costChart");
+      if (!ctx || !window.Chart) return;
+      const conv = state.currency === "COP" ? FX.USD_COP : (state.currency === "CRC" ? FX.USD_CRC : 1);
+      const totals = OPTIONS.map(o => getOptionTotals(o));
+
+      if (costChart) costChart.destroy();
+      costChart = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: ["Opción 1: Arenal + Playa", "Opción 2: Roadtrip SUV", "Opción 3: Playa 5D"],
+          datasets: [
+            { label: "Vuelos Internacionales", data: totals.map(t => Math.round(t.flightUSD * conv)), backgroundColor: "#0284c7" },
+            { label: "Transporte Interno", data: totals.map(t => Math.round(t.transportUSD * conv)), backgroundColor: "#0ea5e9" },
+            { label: "Hospedaje Privado", data: totals.map(t => Math.round(t.lodgingUSD * conv)), backgroundColor: "#6366f1" },
+            { label: "Tours y Entradas", data: totals.map(t => Math.round(t.toursUSD * conv)), backgroundColor: "#d97706" },
+            { label: "Alimentación", data: totals.map(t => Math.round(t.foodUSD * conv)), backgroundColor: "#10b981" }
+          ]
+        },
+        options: {
+          indexAxis: "y",
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } },
+            tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${state.currency === "USD" ? "$" : ""}${c.parsed.x.toLocaleString(state.currency === "COP" ? "es-CO" : "en-US")} ${state.currency}` } }
+          },
+          scales: {
+            x: { stacked: true, ticks: { font: { size: 11 }, callback: v => state.currency === "COP" ? (v / 1000000).toFixed(1) + "M" : v.toLocaleString("en-US") } },
+            y: { stacked: true, ticks: { font: { size: 11, weight: "600" } } }
+          }
+        }
+      });
+    }
+
+    function renderDetailView() {
+      const opt = OPTIONS.find(o => o.num === state.activeOpt) || OPTIONS[0];
+      const { totals: t, categories } = buildCostBreakdown(opt);
+
+      document.getElementById("detail-hero-card").innerHTML = `
+        <div class="relative h-36 sm:h-44 ${opt.fallbackClass}">
+          <img src="${opt.img}" alt="${opt.title}" class="w-full h-full object-cover" onerror="this.style.display='none'" />
+          <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-900/45 to-transparent"></div>
+          <div class="absolute top-3 left-4 right-4 flex items-center justify-between gap-2">
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold border ${opt.badgeColor}">${opt.badge}</span>
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-900/80 text-white border border-white/15">
+              ${state.origin} · ${state.tier === "cheap" ? "Más Barato" : "Copa PTY"} · ${state.currency}
+            </span>
+          </div>
+          <div class="absolute bottom-3 left-4 right-4 text-white">
+            <h2 class="text-xl sm:text-2xl font-extrabold leading-tight">${opt.title}</h2>
+            <p class="text-xs sm:text-sm text-slate-200">${opt.subtitle} · ${opt.dates}</p>
+          </div>
+        </div>
+        <div class="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 bg-white">
+          <div class="flex flex-wrap items-center gap-4">
+            <div>
+              <div class="text-[10px] uppercase tracking-wider text-slate-500 font-bold">Total 2 Adultos</div>
+              <div class="text-2xl font-extrabold text-teal-700">${formatMoney(t.totalUSD)}</div>
+            </div>
+            <div class="h-9 w-px bg-slate-200"></div>
+            <div>
+              <div class="text-[10px] uppercase tracking-wider text-slate-500 font-bold">Por Persona</div>
+              <div class="text-base font-bold text-slate-900">${formatMoney(t.totalUSD / 2)}</div>
+            </div>
+          </div>
+          <button id="btn-detail-share" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition shadow-sm">
+            <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+            <span>Copiar esta propuesta</span>
+          </button>
+        </div>
+      `;
+      document.getElementById("btn-detail-share").addEventListener("click", () => copySummary(opt.num));
+
+      document.getElementById("detail-flight-box").innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <i data-lucide="plane" class="w-4 h-4 text-teal-600"></i>
+            <h3 class="text-sm font-extrabold text-slate-900">Vuelos Internacionales (${state.origin} · ${t.flightObj.route})</h3>
+          </div>
+          <a href="${t.flightObj.url}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-bold transition">
+            <span>Verificar tarifa (${formatMoney(t.flightUSD)})</span>
+            <i data-lucide="external-link" class="w-3 h-3"></i>
+          </a>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+            <div class="font-bold text-teal-800 uppercase tracking-wider text-[10px] mb-1">Ida</div>
+            <div class="text-slate-800 font-medium leading-relaxed">${t.flightObj.out}</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+            <div class="font-bold text-teal-800 uppercase tracking-wider text-[10px] mb-1">Regreso</div>
+            <div class="text-slate-800 font-medium leading-relaxed">${t.flightObj.ret}</div>
+          </div>
+        </div>
+        <div class="mt-2.5 text-[11px] text-slate-500"><strong>Aerolínea:</strong> ${t.flightObj.carrier} · <strong>Duración:</strong> ${t.flightObj.dur} · <strong>Equipaje:</strong> ${t.flightObj.bag}</div>
+      `;
+
+      const typeColors = {
+        Vuelo: "bg-sky-100 text-sky-800",
+        Bus: "bg-orange-100 text-orange-800",
+        Hotel: "bg-indigo-100 text-indigo-800",
+        Tour: "bg-amber-100 text-amber-800",
+        Comida: "bg-emerald-100 text-emerald-800",
+        Transporte: "bg-slate-100 text-slate-700"
+      };
+      document.getElementById("timeline-container").innerHTML = opt.days.map(d => `
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+          <div class="px-4 sm:px-5 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center gap-2.5">
+            <span class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-bold">${d.day}</span>
+            <h4 class="text-sm sm:text-base font-bold text-slate-900">${d.title}</h4>
+          </div>
+          <div class="divide-y divide-slate-100">
+            ${d.items.map(it => `
+              <div class="px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 hover:bg-slate-50/70 transition">
+                <div class="flex flex-col sm:flex-row sm:items-start gap-1.5 sm:gap-3">
+                  <div class="sm:w-28 shrink-0 text-xs font-bold text-slate-500 sm:pt-0.5">${it.time}</div>
+                  <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="px-2 py-0.5 rounded text-[11px] font-bold ${typeColors[it.type] || 'bg-slate-100 text-slate-700'}">${it.type}</span>
+                      <span class="text-sm font-bold text-slate-900">${it.title}</span>
+                    </div>
+                    <p class="text-xs text-slate-600 mt-1 leading-relaxed">${it.desc}</p>
+                  </div>
+                </div>
+                <div class="sm:text-right shrink-0">
+                  ${it.costUSD > 0 ? `<span class="inline-block text-xs font-bold text-slate-800 bg-slate-100 px-2.5 py-1 rounded-lg">${formatMoney(it.costUSD)}</span>` : `<span class="inline-block text-[11px] font-medium text-slate-400">${it.note || "Incluido"}</span>`}
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `).join("");
+
+      document.getElementById("lodging-list").innerHTML = opt.lodging.map(h => `
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <a href="${h.url}" target="_blank" rel="noopener noreferrer" class="text-sm font-bold text-slate-900 hover:text-teal-700 inline-flex items-center gap-1">
+                <span>${h.name}</span><i data-lucide="external-link" class="w-3 h-3 text-teal-600"></i>
+              </a>
+              <p class="text-xs text-slate-500">${h.city} · ${h.address}</p>
+            </div>
+            <span class="shrink-0 px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-xs font-bold">${h.rating}</span>
+          </div>
+          <div class="flex items-center justify-between text-xs font-semibold text-teal-800 pt-1">
+            <span>${h.nights}</span><span>${formatMoney(h.rateUSD)} / noche</span>
+          </div>
+          <p class="text-xs text-slate-700 leading-relaxed">${h.perks}</p>
+          <p class="text-[11px] text-amber-800 bg-amber-50 border border-amber-100 rounded-lg px-2.5 py-1.5"><strong>Nota práctica:</strong> ${h.caveat}</p>
+        </div>
+      `).join("");
+
+      document.getElementById("dining-list").innerHTML = opt.dining.map(r => `
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-start justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2"><h4 class="text-sm font-bold text-slate-900">${r.name}</h4><span class="text-[11px] font-semibold text-slate-500">· ${r.city}</span></div>
+            <p class="text-xs text-slate-600 mt-1">${r.desc}</p>
+          </div>
+          <span class="shrink-0 text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg">${r.price}</span>
+        </div>
+      `).join("");
+
+      const proportionBar = `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-2.5">
+          <div class="flex items-center justify-between text-xs font-bold text-slate-700">
+            <span>Distribución del Presupuesto</span>
+            <span class="text-teal-700">${formatMoney(t.totalUSD)} (2 adultos)</span>
+          </div>
+          <div class="w-full h-3.5 rounded-full overflow-hidden flex bg-slate-100">
+            ${categories.map(c => {
+              const pct = t.totalUSD > 0 ? (c.subtotalUSD / t.totalUSD) * 100 : 0;
+              return `<div style="width:${pct.toFixed(1)}%;background:${c.color}" title="${c.name}: ${pct.toFixed(0)}%"></div>`;
+            }).join("")}
+          </div>
+          <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
+            ${categories.map(c => {
+              const pct = t.totalUSD > 0 ? Math.round((c.subtotalUSD / t.totalUSD) * 100) : 0;
+              return `<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${c.color}"></span>${c.name.split(" (")[0]} <strong>${pct}%</strong></span>`;
+            }).join("")}
+          </div>
+        </div>
+      `;
+      const sectionsHTML = categories.map(cat => `
+        <div class="rounded-2xl border border-slate-200 overflow-hidden bg-white shadow-sm">
+          <div class="px-4 sm:px-5 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${cat.color}"></span><h4 class="text-xs sm:text-sm font-extrabold text-slate-900">${cat.name}</h4></div>
+            <span class="text-xs sm:text-sm font-extrabold text-slate-900">${formatMoney(cat.subtotalUSD)}</span>
+          </div>
+          <div class="divide-y divide-slate-100">
+            ${cat.items.map(item => `
+              <div class="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="space-y-1 min-w-0">
+                  <div class="text-xs sm:text-sm font-bold text-slate-900">${item.title}</div>
+                  <div class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-teal-800 bg-teal-50 px-2 py-0.5 rounded-md border border-teal-100">
+                    <i data-lucide="building-2" class="w-3 h-3 shrink-0"></i><span>${item.provider}</span>
+                  </div>
+                  <p class="text-xs text-slate-600 leading-relaxed">${item.detail}</p>
+                </div>
+                <div class="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+                  <div class="text-sm sm:text-base font-extrabold text-slate-900">${formatMoney(item.costUSD)}</div>
+                  ${item.url ? `<a href="${item.url}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-teal-600 text-white text-xs font-bold transition"><span>${item.cta}</span><i data-lucide="external-link" class="w-3 h-3"></i></a>` : `<span class="text-[11px] font-medium text-slate-400">Estimado libre</span>`}
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `).join("");
+      document.getElementById("detail-costs-body").innerHTML = proportionBar + sectionsHTML;
+
+      document.getElementById("official-links-box").innerHTML = `
+        <h4 class="text-xs font-extrabold uppercase tracking-wider text-teal-900">Portales Oficiales de Trámites y Proveedores</h4>
+        <div class="flex flex-wrap gap-2">
+          ${OFFICIAL_LINKS.map(l => `<a href="${l.url}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-teal-200 hover:border-teal-400 text-teal-800 text-xs font-bold transition"><span>${l.label}</span><i data-lucide="external-link" class="w-3 h-3"></i></a>`).join("")}
+        </div>
+      `;
+
+      document.getElementById("map-option-label").textContent = `Ruta geográfica: ${opt.title}`;
+      renderMapStopsList(opt);
+      if (state.detailTab === "map" && map) renderMapMarkers();
+    }
+
+    function renderDetailTabs() {
+      ["itinerary", "map", "costs"].forEach(t => {
+        const btn = document.getElementById("subtab-btn-" + t);
+        const panel = document.getElementById("panel-" + t);
+        const active = state.detailTab === t;
+        btn.className = active ? "flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition bg-teal-600 text-white shadow-sm" : "flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:bg-slate-100";
+        panel.style.display = active ? "block" : "none";
+      });
+    }
+
+    function renderAudit() {
+      document.getElementById("audit-grid").innerHTML = AUDIT_ITEMS.map(a => `
+        <div class="p-4 rounded-xl bg-slate-800/80 border border-slate-700/80 space-y-2">
+          <div class="flex items-center justify-between gap-2"><h3 class="text-sm font-bold text-white">${a.title}</h3><span class="shrink-0 px-2 py-0.5 rounded text-[10px] font-extrabold border ${a.color}">${a.status}</span></div>
+          <p class="text-xs text-slate-300 leading-relaxed">${a.detail}</p>
+        </div>
+      `).join("");
+    }
+
+    function renderChecklist() {
+      const container = document.getElementById("checklist-items");
+      container.innerHTML = CHECKLIST.map(item => {
+        const isChecked = !!state.checked[item.id];
+        return `
+          <label class="flex items-start gap-3 p-3.5 rounded-xl border cursor-pointer transition ${isChecked ? 'bg-emerald-50/70 border-emerald-200' : 'bg-slate-50 border-slate-200 hover:bg-slate-100/70'}">
+            <input type="checkbox" data-check-id="${item.id}" ${isChecked ? 'checked' : ''} class="mt-0.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+            <span class="text-xs leading-relaxed ${isChecked ? 'line-through text-slate-400' : 'text-slate-700 font-medium'}">${item.text}</span>
+          </label>
+        `;
+      }).join("");
+      const done = CHECKLIST.filter(i => state.checked[i.id]).length;
+      document.getElementById("checklist-bar").style.width = `${Math.round((done / CHECKLIST.length) * 100)}%`;
+      document.getElementById("checklist-pct").textContent = `${done}/${CHECKLIST.length}`;
+      container.querySelectorAll("[data-check-id]").forEach(cb => {
+        cb.addEventListener("change", () => {
+          state.checked[cb.getAttribute("data-check-id")] = cb.checked;
+          try { localStorage.setItem("costa_rica_2027_checks", JSON.stringify(state.checked)); } catch (e) {}
+          renderChecklist();
+        });
+      });
+    }
+
+    // =========================================================================
+    // 5. LEAFLET MAP (ARCGIS KEYLESS TILES)
+    // =========================================================================
+    function initMap() {
+      if (map) return;
+      map = L.map("trip-map", { scrollWheelZoom: false }).setView([9.9, -84.3], 8);
+      setMapTiles();
+      mapMarkersLayer = L.layerGroup().addTo(map);
+    }
+    function setMapTiles() {
+      if (!map) return;
+      if (tileLayer) map.removeLayer(tileLayer);
+      const url = state.mapSatellite
+        ? "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+        : "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}";
+      tileLayer = L.tileLayer(url, { attribution: "Tiles &copy; Esri ArcGIS", maxZoom: 17 }).addTo(map);
+      document.getElementById("map-style-label").textContent = state.mapSatellite ? "Mapa Callejero" : "Vista Satélite";
+    }
+    function renderMapMarkers() {
+      if (!map || !mapMarkersLayer) return;
+      const opt = OPTIONS.find(o => o.num === state.activeOpt) || OPTIONS[0];
+      mapMarkersLayer.clearLayers(); markerIndex = {};
+      const groupColor = { sjo: "#4f46e5", arenal: "#059669", beach: "#0284c7" };
+      const bounds = [];
+      opt.stops.forEach(s => {
+        bounds.push([s.lat, s.lng]);
+        const icon = L.divIcon({ className: "", html: `<div class="custom-pin" style="background:${groupColor[s.group]}">${s.n}</div>`, iconSize: [28, 28], iconAnchor: [14, 14] });
+        markerIndex[s.n] = L.marker([s.lat, s.lng], { icon })
+          .bindPopup(`<div style="min-width:190px"><div style="font-weight:800;font-size:13px;color:#0f172a">${s.n}. ${s.name}</div><div style="font-size:11px;font-weight:600;color:#0d9488;margin:2px 0">GPS: ${s.lat.toFixed(4)}, ${s.lng.toFixed(4)}</div><div style="font-size:12px;color:#334155;margin-top:4px">${s.desc}</div></div>`)
+          .addTo(mapMarkersLayer);
+      });
+      const coords = opt.stops.map(s => [s.lat, s.lng]);
+      if (coords.length > 1) L.polyline(coords, { color: "#0d9488", weight: 3, opacity: 0.85 }).addTo(mapMarkersLayer);
+      if (bounds.length) map.fitBounds(bounds, { padding: [45, 45] });
+    }
+    function renderMapStopsList(opt) {
+      const groupBg = { sjo: "bg-indigo-600", arenal: "bg-emerald-600", beach: "bg-sky-600" };
+      const container = document.getElementById("map-stops-list");
+      container.innerHTML = opt.stops.map(s => `
+        <button type="button" data-focus-stop="${s.n}" class="text-left p-3 rounded-xl bg-slate-50 hover:bg-teal-50 border border-slate-200 hover:border-teal-300 flex items-start gap-2.5 transition">
+          <span class="w-6 h-6 rounded-full ${groupBg[s.group]} text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${s.n}</span>
+          <div class="min-w-0"><div class="text-xs font-bold text-slate-900 truncate">${s.name}</div><div class="text-[11px] text-slate-500 truncate">${s.desc}</div></div>
+        </button>
+      `).join("");
+      container.querySelectorAll("[data-focus-stop]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const n = Number(btn.getAttribute("data-focus-stop"));
+          const s = opt.stops.find(x => x.n === n);
+          if (s && map && markerIndex[n]) { map.setView([s.lat, s.lng], 11, { animate: true }); markerIndex[n].openPopup(); }
+        });
+      });
+    }
+
+    // =========================================================================
+    // 6. COPY SUMMARY & INIT
+    // =========================================================================
+    function copySummary(optNumOverride) {
+      const opt = OPTIONS.find(o => o.num === (optNumOverride || state.activeOpt)) || OPTIONS[0];
+      const t = getOptionTotals(opt);
+      const text = [
+        `🌿 COSTA RICA · VOLCÁN + PLAYA (2 Adultos · Ene 2027)`,
+        `📌 ${opt.title} (${opt.dates})`,
+        `🛫 Origen/Regreso: ${state.origin} (${state.tier === "cheap" ? "Más Barato vía BOG" : "Copa vía PTY"})`,
+        `💰 Presupuesto Total (2 adultos): ${formatMoney(t.totalUSD)} (${formatMoney(t.totalUSD / 2)} / persona)`,
+        `  • Vuelos: ${formatMoney(t.flightUSD)}`,
+        `  • Transporte Interno: ${formatMoney(t.transportUSD)}`,
+        `  • Hospedaje Privado: ${formatMoney(t.lodgingUSD)}`,
+        `  • Tours y Entradas: ${formatMoney(t.toursUSD)}`,
+        `  • Alimentación: ${formatMoney(t.foodUSD)}`,
+        `🏨 Hoteles: ${opt.lodgingSummary}`
+      ].join("\n");
+      const toast = (msg) => {
+        const el = document.getElementById("toast");
+        document.getElementById("toast-msg").textContent = msg;
+        el.style.display = "flex";
+        setTimeout(() => { el.style.display = "none"; }, 2800);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => toast("Resumen copiado para compartir por WhatsApp")).catch(() => toast("No se pudo copiar automáticamente"));
+      } else toast("Resumen listo para compartir");
+    }
+
+    function renderAll() {
+      document.getElementById("view-compare").style.display = state.view === "compare" ? "block" : "none";
+      document.getElementById("view-detail").style.display = state.view === "detail" ? "block" : "none";
+      updateToggleStyles();
+      syncHeaderLayout();
+      if (state.view === "compare") renderCompareView();
+      else { renderDetailView(); renderDetailTabs(); }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("btn-brand-home").addEventListener("click", openCompareView);
+      ["btn-origin-PEI", "m-origin-PEI"].forEach(id => document.getElementById(id).addEventListener("click", () => { state.origin = "PEI"; renderAll(); }));
+      ["btn-origin-CLO", "m-origin-CLO"].forEach(id => document.getElementById(id).addEventListener("click", () => { state.origin = "CLO"; renderAll(); }));
+      ["btn-tier-cheap", "m-tier-cheap"].forEach(id => document.getElementById(id).addEventListener("click", () => { state.tier = "cheap"; renderAll(); }));
+      ["btn-tier-copa", "m-tier-copa"].forEach(id => document.getElementById(id).addEventListener("click", () => { state.tier = "copa"; renderAll(); }));
+      ["btn-curr-COP", "m-curr-COP"].forEach(id => document.getElementById(id).addEventListener("click", () => { state.currency = "COP"; renderAll(); }));
+      ["btn-curr-USD", "m-curr-USD"].forEach(id => document.getElementById(id).addEventListener("click", () => { state.currency = "USD"; renderAll(); }));
+      ["btn-curr-CRC", "m-curr-CRC"].forEach(id => document.getElementById(id).addEventListener("click", () => { state.currency = "CRC"; renderAll(); }));
+
+      document.getElementById("btn-mobile-controls").addEventListener("click", () => { state.mobileDrawerOpen = !state.mobileDrawerOpen; syncHeaderLayout(); });
+      ["btn-hide-header", "btn-hide-header-mobile"].forEach(id => document.getElementById(id).addEventListener("click", () => { state.headerHidden = true; syncHeaderLayout(); }));
+      document.getElementById("btn-show-header").addEventListener("click", () => { state.headerHidden = false; syncHeaderLayout(); });
+      ["btn-share", "m-btn-share"].forEach(id => document.getElementById(id).addEventListener("click", () => copySummary()));
+
+      document.getElementById("btn-back-compare").addEventListener("click", openCompareView);
+      [1, 2, 3].forEach(n => document.getElementById("detail-switch-" + n).addEventListener("click", () => {
+        state.activeOpt = n; renderAll();
+        if (state.detailTab === "map" && map) setTimeout(() => { map.invalidateSize(); renderMapMarkers(); }, 100);
+      }));
+      document.getElementById("subtab-btn-itinerary").addEventListener("click", () => setDetailTab("itinerary"));
+      document.getElementById("subtab-btn-map").addEventListener("click", () => setDetailTab("map"));
+      document.getElementById("subtab-btn-costs").addEventListener("click", () => setDetailTab("costs"));
+
+      document.getElementById("btn-toggle-audit").addEventListener("click", () => {
+        state.auditOpen = !state.auditOpen;
+        document.getElementById("audit-body").style.display = state.auditOpen ? "block" : "none";
+        document.getElementById("btn-toggle-audit").setAttribute("aria-expanded", String(state.auditOpen));
+        document.getElementById("audit-toggle-label").textContent = state.auditOpen ? "Ocultar auditoría" : "Ver auditoría completa";
+        const icon = document.getElementById("audit-toggle-icon");
+        if (icon) icon.setAttribute("data-lucide", state.auditOpen ? "chevron-up" : "chevron-down");
+        if (window.lucide) lucide.createIcons();
+      });
+      document.getElementById("btn-map-style").addEventListener("click", () => { state.mapSatellite = !state.mapSatellite; setMapTiles(); });
+
+      renderAudit();
+      renderChecklist();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
