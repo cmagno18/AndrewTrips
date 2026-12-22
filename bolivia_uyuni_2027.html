@@ -1,0 +1,2179 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bolivia &amp; Salar de Uyuni · Planificador Interactivo (Enero 2027)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .leaflet-container { font-family: 'Inter', system-ui, sans-serif; z-index: 10; }
+    .hero-fallback {
+      background: linear-gradient(135deg, #0f172a 0%, #0c4a6e 45%, #0284c7 80%, #f59e0b 100%);
+    }
+    .card-img-fallback-1 { background: linear-gradient(135deg, #0369a1, #38bdf8, #e0f2fe); }
+    .card-img-fallback-2 { background: linear-gradient(135deg, #9a3412, #ea580c, #fde68a); }
+    .card-img-fallback-3 { background: linear-gradient(135deg, #1e3a8a, #2563eb, #93c5fd); }
+    .custom-pin {
+      display: flex; align-items: center; justify-content: center;
+      width: 28px; height: 28px; border-radius: 9999px;
+      color: #fff; font-weight: 700; font-size: 12px;
+      border: 2.5px solid #fff; box-shadow: 0 3px 10px rgba(15,23,42,0.35);
+    }
+    html { scroll-behavior: smooth; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased overflow-x-hidden pb-16 sm:pb-10">
+
+  <!-- ======================================================================= -->
+  <!-- FIXED TOP BAR (Collapses completely with 0px blank gap when hidden)     -->
+  <!-- ======================================================================= -->
+  <header id="top-header" class="fixed top-0 left-0 right-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2">
+      <!-- Brand / Home Link -->
+      <button id="btn-brand-home" type="button" class="flex items-center gap-2 min-w-0 text-left group">
+        <div class="w-8 h-8 rounded-xl bg-sky-600 group-hover:bg-sky-700 text-white flex items-center justify-center shadow-sm shrink-0 transition">
+          <i data-lucide="compass" class="w-4 h-4"></i>
+        </div>
+        <div class="truncate">
+          <div class="text-sm font-bold text-slate-900 leading-tight truncate">Bolivia &amp; Uyuni · Ene 2027</div>
+          <div class="text-[11px] text-slate-500 truncate">2 adultos · 12–18 Ene · Datos 22 dic 2026</div>
+        </div>
+      </button>
+
+      <!-- Desktop Inline Controls -->
+      <div class="hidden lg:flex items-center gap-2">
+        <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200" role="group" aria-label="Aeropuerto de origen">
+          <button id="btn-origin-PEI" type="button" class="px-2.5 py-1.5 text-xs font-semibold rounded-md transition">Pereira (PEI)</button>
+          <button id="btn-origin-CLO" type="button" class="px-2.5 py-1.5 text-xs font-semibold rounded-md transition">Cali (CLO)</button>
+        </div>
+
+        <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200" role="group" aria-label="Tipo de tarifa aérea">
+          <button id="btn-tier-cheap" type="button" class="px-2.5 py-1.5 text-xs font-semibold rounded-md transition">Más Barato</button>
+          <button id="btn-tier-fast" type="button" class="px-2.5 py-1.5 text-xs font-semibold rounded-md transition">1 Escala Rápida</button>
+        </div>
+
+        <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200" role="group" aria-label="Moneda">
+          <button id="btn-curr-COP" type="button" class="px-2.5 py-1.5 text-xs font-semibold rounded-md transition">COP</button>
+          <button id="btn-curr-USD" type="button" class="px-2.5 py-1.5 text-xs font-semibold rounded-md transition">USD</button>
+          <button id="btn-curr-BOB" type="button" class="px-2.5 py-1.5 text-xs font-semibold rounded-md transition">BOB</button>
+        </div>
+
+        <button id="btn-share" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition shadow-sm">
+          <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+          <span>Copiar resumen</span>
+        </button>
+
+        <button id="btn-hide-header" type="button" title="Ocultar barra superior" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 text-xs font-semibold transition">
+          <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
+          <span>Ocultar</span>
+        </button>
+      </div>
+
+      <!-- Mobile Compact Actions (1 slim row) -->
+      <div class="flex lg:hidden items-center gap-1.5 shrink-0">
+        <button id="btn-mobile-controls" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-800 text-xs font-bold transition">
+          <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-sky-600"></i>
+          <span id="mobile-pill-summary">PEI · COP</span>
+        </button>
+        <button id="btn-hide-header-mobile" type="button" aria-label="Ocultar barra superior" class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold transition">
+          <i data-lucide="chevron-up" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Collapsible Mobile Controls Drawer -->
+    <div id="mobile-controls-panel" style="display: none;" class="lg:hidden border-t border-slate-200 bg-slate-50 px-4 py-3 space-y-3">
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Origen</span>
+          <div class="grid grid-cols-2 rounded-lg bg-white p-0.5 border border-slate-200">
+            <button id="m-origin-PEI" type="button" class="py-1.5 text-xs font-semibold rounded-md transition">PEI</button>
+            <button id="m-origin-CLO" type="button" class="py-1.5 text-xs font-semibold rounded-md transition">CLO</button>
+          </div>
+        </div>
+        <div>
+          <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Moneda</span>
+          <div class="grid grid-cols-3 rounded-lg bg-white p-0.5 border border-slate-200">
+            <button id="m-curr-COP" type="button" class="py-1.5 text-xs font-semibold rounded-md transition">COP</button>
+            <button id="m-curr-USD" type="button" class="py-1.5 text-xs font-semibold rounded-md transition">USD</button>
+            <button id="m-curr-BOB" type="button" class="py-1.5 text-xs font-semibold rounded-md transition">BOB</button>
+          </div>
+        </div>
+      </div>
+      <div class="flex items-end justify-between gap-2">
+        <div class="flex-1">
+          <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Conexión Aérea</span>
+          <div class="grid grid-cols-2 rounded-lg bg-white p-0.5 border border-slate-200">
+            <button id="m-tier-cheap" type="button" class="py-1.5 text-xs font-semibold rounded-md transition">Más Barato</button>
+            <button id="m-tier-fast" type="button" class="py-1.5 text-xs font-semibold rounded-md transition">1 Escala</button>
+          </div>
+        </div>
+        <button id="m-btn-share" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-900 text-white text-xs font-bold shadow-sm">
+          <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+          <span>Copiar</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Floating Restore Button (Pinned top-right right where user hides the bar; mobile-first 1-tap restore) -->
+  <button
+    id="btn-show-header"
+    type="button"
+    style="display: none;"
+    class="fixed top-2.5 right-3 z-50 items-center gap-1.5 px-3.5 py-2 rounded-full bg-slate-900/95 hover:bg-sky-700 text-white text-xs font-bold shadow-xl ring-2 ring-white/90 transition"
+  >
+    <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-sky-400"></i>
+    <span>Mostrar barra · <span id="float-pill-label">PEI · COP</span></span>
+    <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-300"></i>
+  </button>
+
+  <!-- Toast Notification -->
+  <div id="toast" style="display: none;" class="fixed bottom-16 right-4 z-50 bg-slate-900 text-white text-sm font-medium px-4 py-3 rounded-xl shadow-lg items-center gap-2 border border-slate-700">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toast-msg">Resumen copiado al portapapeles</span>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MAIN APP SHELL (Padding top synced cleanly to header visibility)        -->
+  <!-- ======================================================================= -->
+  <div id="app-shell" style="padding-top: 56px;">
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 1: COMPARATOR (LANDING VIEW)                                     -->
+    <!-- ===================================================================== -->
+    <div id="view-compare">
+      <!-- Hero Section -->
+      <section class="relative overflow-hidden hero-fallback text-white">
+        <img
+          src="https://discovery.sndimg.com/content/dam/images/discovery/fullset/2020/3/3/GettyImages-697551975.jpg.rend.hgtvcom.1280.960.suffix/1583271262173.jpeg"
+          alt="Salar de Uyuni efecto espejo en Bolivia"
+          class="absolute inset-0 w-full h-full object-cover opacity-40 mix-blend-luminosity"
+          onerror="this.style.display='none'"
+        />
+        <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-900/60 to-slate-900/40"></div>
+        <div class="relative max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-semibold mb-3">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+            <span>Verificado por Árbitro Adversarial · Tarifas en vivo 22 Dic 2026</span>
+          </div>
+          <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight max-w-3xl leading-tight">
+            3 Rutas Óptimas a Bolivia y el Salar de Uyuni en Temporada de Espejo
+          </h1>
+          <p class="mt-2.5 text-slate-200 text-sm sm:text-base max-w-2xl leading-relaxed">
+            Para <strong>2 adultos</strong> del <strong>12 al 18 de enero de 2027</strong> con habitaciones y baños privados bien calificados. Elige cualquier propuesta abajo para abrir su <strong>itinerario, mapa y costos con links</strong> en una sola vista.
+          </p>
+
+          <!-- Key Macro Strip -->
+          <div class="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-4xl">
+            <div class="bg-white/10 backdrop-blur border border-white/15 rounded-xl p-3">
+              <div class="text-[11px] uppercase tracking-wider text-sky-200 font-semibold">Mejor Tarifa Aérea</div>
+              <div id="hero-best-flight" class="text-base sm:text-lg font-bold mt-0.5">—</div>
+              <div class="text-[11px] text-slate-300">2 adultos ida y vuelta (LPB)</div>
+            </div>
+            <div class="bg-white/10 backdrop-blur border border-white/15 rounded-xl p-3">
+              <div class="text-[11px] uppercase tracking-wider text-sky-200 font-semibold">Tasa BCB (Dic 2026)</div>
+              <div class="text-base sm:text-lg font-bold mt-0.5">11.74 BOB / USD</div>
+              <div class="text-[11px] text-slate-300">Brecha paralelo &lt;1% (11.81)</div>
+            </div>
+            <div class="bg-white/10 backdrop-blur border border-white/15 rounded-xl p-3">
+              <div class="text-[11px] uppercase tracking-wider text-sky-200 font-semibold">TRM Referencia</div>
+              <div class="text-base sm:text-lg font-bold mt-0.5">3.428 COP / USD</div>
+              <div class="text-[11px] text-slate-300">Google Finance 21 dic</div>
+            </div>
+            <div class="bg-white/10 backdrop-blur border border-white/15 rounded-xl p-3">
+              <div class="text-[11px] uppercase tracking-wider text-amber-200 font-semibold">Clima Enero 2027</div>
+              <div class="text-base sm:text-lg font-bold mt-0.5">Efecto Espejo</div>
+              <div class="text-[11px] text-slate-300">Isla Incahuasi suele inundarse</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <main class="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-10">
+
+        <!-- SECTION 1: COMPARATOR CARDS -->
+        <section id="comparador" class="space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-sky-600">Paso 1 · Elige tu Propuesta</span>
+              <h2 class="text-2xl font-extrabold text-slate-900 mt-0.5">Comparador de las 3 Opciones</h2>
+              <p class="text-sm text-slate-600 mt-1">Toca <strong>Ver detalle completo</strong> en una tarjeta para explorar su itinerario, mapa interactivo y costos con links.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 text-xs bg-white px-3.5 py-2.5 rounded-xl border border-slate-200 shadow-sm">
+              <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                <input id="toggle-bus-upgrade" type="checkbox" class="rounded border-slate-300 text-sky-600 focus:ring-sky-500" />
+                <span class="font-medium text-slate-700">Bus Todo Turismo (+$84 en Op. 1–2)</span>
+              </label>
+              <span class="text-slate-300 hidden sm:inline">|</span>
+              <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                <input id="toggle-uyuni-budget" type="checkbox" class="rounded border-slate-300 text-sky-600 focus:ring-sky-500" />
+                <span class="font-medium text-slate-700">Cristales de Sal en Op. 3 (-$105)</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- 3 Proposal Cards -->
+          <div id="cards-container" class="grid grid-cols-1 lg:grid-cols-3 gap-6"></div>
+
+          <!-- Cost Comparison Chart -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+            <div class="mb-3">
+              <h3 class="text-base font-bold text-slate-900">Comparativa Visual de Presupuesto (2 Adultos)</h3>
+              <p class="text-xs text-slate-500">Todos los rubros incluidos: vuelos, transporte interno, hospedaje privado, tours y alimentación</p>
+            </div>
+            <div class="relative h-64 sm:h-72">
+              <canvas id="costChart"></canvas>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 2: VERIFIED GATEWAYS & SHORTER WINDOWS PROOF (ANSWERS OBS #3) -->
+        <section id="analisis-rutas" class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-5">
+          <div class="space-y-2">
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sky-50 border border-sky-200 text-sky-800 text-[11px] font-bold">
+              <i data-lucide="plane" class="w-3.5 h-3.5"></i>
+              <span>Comparativa SOLO de vuelos internacionales (2 adultos ida y vuelta)</span>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">¿Por qué La Paz (13–18 / 12–18 Ene) y no 5 días o volar a Calama (Chile)?</h2>
+            <p class="text-xs sm:text-sm text-slate-600">Los valores de este cuadro corresponden <strong>únicamente a los tiquetes aéreos para 2 adultos</strong> (sin hoteles, tours ni comidas), cotizados en vivo el 22 de diciembre de 2026:</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Sub-card A: Shorter 5-day windows -->
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+              <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
+                  <i data-lucide="calendar-days" class="w-4 h-4"></i>
+                </div>
+                <div>
+                  <h3 class="text-sm font-extrabold text-slate-900">1. Solo vuelos: 5 días vs. 6–7 días (PEI ↔ LPB)</h3>
+                  <p class="text-[11px] text-slate-500">Regresar el lunes 18 es mucho más barato que sábado 16 o domingo 17</p>
+                </div>
+              </div>
+              <div class="space-y-2 text-xs">
+                <div class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-emerald-50 border border-emerald-200">
+                  <div class="min-w-0">
+                    <span class="font-bold text-emerald-900 block">Mié 13 – Lun 18 Ene (6D/5N · Op. 1)</span>
+                    <span class="text-[11px] text-emerald-700">Ganadora · Solo vuelos (2 adultos) · Carry-on 10 kg</span>
+                  </div>
+                  <span class="font-extrabold text-emerald-900 shrink-0">COP 4.029.980</span>
+                </div>
+                <div class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-white border border-slate-200">
+                  <div class="min-w-0">
+                    <span class="font-bold text-slate-800 block">Mar 12 – Lun 18 Ene (7D/6N · Op. 2 y 3)</span>
+                    <span class="text-[11px] text-slate-500">Solo vuelos (2 adultos) · +COP 30k por 1 día extra</span>
+                  </div>
+                  <span class="font-bold text-slate-800 shrink-0">COP 4.060.200</span>
+                </div>
+                <div class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-white border border-slate-200">
+                  <div class="min-w-0">
+                    <span class="font-bold text-slate-800 block">Mar 12 – Sáb 16 Ene (5D/4N)</span>
+                    <span class="text-[11px] text-rose-600">Solo vuelos (2 adultos) · +COP 370k más caro</span>
+                  </div>
+                  <span class="font-bold text-rose-700 shrink-0">COP 4.399.860</span>
+                </div>
+                <div class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-white border border-slate-200">
+                  <div class="min-w-0">
+                    <span class="font-bold text-slate-800 block">Mié 13 – Dom 17 Ene (5D/4N)</span>
+                    <span class="text-[11px] text-rose-600">Solo vuelos (2 adultos) · +COP 1.48M por regreso domingo</span>
+                  </div>
+                  <span class="font-bold text-rose-700 shrink-0">COP 5.509.340</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Sub-card B: Alternative Gateways (Calama, Cusco, Santa Cruz) -->
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+              <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                  <i data-lucide="plane-takeoff" class="w-4 h-4"></i>
+                </div>
+                <div>
+                  <h3 class="text-sm font-extrabold text-slate-900">2. Solo vuelos: Calama (Chile), Cusco o Santa Cruz</h3>
+                  <p class="text-[11px] text-slate-500">Cotización real solo tiquetes · 2 adultos RT · 13–18 Ene 2027</p>
+                </div>
+              </div>
+              <div class="space-y-2 text-xs">
+                <div class="p-2.5 rounded-lg bg-white border border-slate-200 space-y-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-bold text-slate-900">Calama, Chile (CJC) vía Santiago</span>
+                    <span class="font-extrabold text-rose-700 shrink-0">COP 5.87M – 6.22M</span>
+                  </div>
+                  <p class="text-[11px] text-slate-600 leading-relaxed">
+                    Solo vuelos (2 adultos): desde Cali con JetSMART <strong>COP 5.866.640 sin carry-on</strong> (LATAM: COP 6.193.040); desde Pereira <strong>COP 6.222.040</strong> (2 escalas, 16h26). Suma transfer a San Pedro ($38 USD/p) y el tour más corto a Uyuni es <strong>4D/3N</strong>.
+                  </p>
+                  <a href="https://www.google.com/travel/flights/search?tfs=CDEQAhoeEgoyMDI3LTAxLTEzagcIARIDQ0xPcgcIARIDQ0pDGh4SCjIwMjctMDEtMThqBwgBEgNDSkNyBwgBEgNDTE9AAUABSAFSA0NPUHp0Q2pSSVlYTlhWbXd6YUc1SFZGRkJSamhPTUhkQ1J5MHRMUzB0TFMwdGRuZGlZbTB4TWtGQlFVRkJSM054YXpjd1QwaDZNekJCRWdwS1FUZ3dNWHhLUVRRd0dnd0lrSW5tQWhBQUdnTkRUMUE0TTNDRHRnbz26AQQIARAB&curr=COP&gl=CO&hl=es" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-[11px] font-bold text-sky-700 hover:underline">
+                    <span>Comprobar CLO ↔ Calama en Google Flights</span>
+                    <i data-lucide="external-link" class="w-3 h-3"></i>
+                  </a>
+                </div>
+                <div class="p-2.5 rounded-lg bg-white border border-slate-200 flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <span class="font-bold text-slate-900 block">Cusco, Perú (CUZ)</span>
+                    <span class="text-[11px] text-slate-600">Solo vuelos (2 adultos) · Suma 10–14h terrestres extra hacia Bolivia.</span>
+                  </div>
+                  <span class="font-bold text-slate-800 shrink-0">COP 4.456.298</span>
+                </div>
+                <div class="p-2.5 rounded-lg bg-white border border-slate-200 flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <span class="font-bold text-slate-900 block">Santa Cruz (VVI)</span>
+                    <span class="text-[11px] text-slate-600">Solo vuelos (2 adultos) · Sin vuelos directos a Uyuni (escala en La Paz).</span>
+                  </div>
+                  <span class="font-bold text-slate-800 shrink-0">COP 4.91M – 5.61M</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 3: ADVERSARIAL REFEREE AUDIT (Collapsed by default, toggled on demand) -->
+        <section id="arbitro" class="bg-slate-900 text-white rounded-2xl p-5 sm:p-6 shadow-md">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-400">
+                  <i data-lucide="gavel" class="w-4 h-4"></i>
+                  <span>Dictamen del Árbitro Adversarial</span>
+                </span>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-500/15 border border-emerald-400/40 text-emerald-300">APROBADO · 8/8</span>
+              </div>
+              <h2 class="text-lg sm:text-xl font-extrabold">Auditoría Crítica de Veracidad, Riesgos y Costo-Beneficio</h2>
+              <p class="text-xs text-slate-300">8 pruebas de estrés con tarifas en vivo (21–22 dic 2026).</p>
+            </div>
+            <button id="btn-toggle-audit" type="button" aria-expanded="false" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs sm:text-sm font-bold transition shrink-0">
+              <span id="audit-toggle-label">Ver auditoría completa</span>
+              <i id="audit-toggle-icon" data-lucide="chevron-down" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <div id="audit-body" style="display: none;" class="mt-5 pt-5 border-t border-slate-700/80">
+            <div id="audit-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+          </div>
+        </section>
+
+        <!-- SECTION 4: INTERACTIVE CHECKLIST -->
+        <section id="checklist" class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-sky-600">Preparación Práctica</span>
+              <h2 class="text-xl font-extrabold text-slate-900 mt-0.5">Checklist Interactivo para Bolivia en Enero</h2>
+            </div>
+            <div class="flex items-center gap-3">
+              <div class="w-36 h-2.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+                <div id="checklist-bar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+              </div>
+              <span id="checklist-pct" class="text-xs font-bold text-slate-700">0/8</span>
+            </div>
+          </div>
+          <div id="checklist-items" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </section>
+      </main>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 2: UNIFIED OPTION DETAIL VIEW (ITINERARY + MAP + COSTS & LINKS)  -->
+    <!-- ===================================================================== -->
+    <div id="view-detail" style="display: none;">
+      <main class="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-6">
+
+        <!-- Unified Detail Navigation & Option Switcher -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <button id="btn-back-compare" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs sm:text-sm font-bold shadow-sm transition">
+            <i data-lucide="arrow-left" class="w-4 h-4 text-sky-600"></i>
+            <span>Volver al Comparador</span>
+          </button>
+
+          <div class="inline-flex rounded-xl bg-white p-1 border border-slate-200 shadow-sm">
+            <button id="detail-switch-1" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold transition">Opción 1</button>
+            <button id="detail-switch-2" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold transition">Opción 2</button>
+            <button id="detail-switch-3" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold transition">Opción 3</button>
+          </div>
+        </div>
+
+        <!-- Unified Option Summary Banner -->
+        <div id="detail-hero-card" class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm"></div>
+
+        <!-- Unified 3-Tab Switcher (Everything for THIS option lives right here) -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-1.5 shadow-sm grid grid-cols-3 gap-1.5">
+          <button id="subtab-btn-itinerary" type="button" class="flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition">
+            <i data-lucide="calendar-clock" class="w-4 h-4 shrink-0"></i>
+            <span>Itinerario</span>
+          </button>
+          <button id="subtab-btn-map" type="button" class="flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition">
+            <i data-lucide="map-pin" class="w-4 h-4 shrink-0"></i>
+            <span>Mapa</span>
+          </button>
+          <button id="subtab-btn-costs" type="button" class="flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition">
+            <i data-lucide="receipt" class="w-4 h-4 shrink-0"></i>
+            <span>Costos y Links</span>
+          </button>
+        </div>
+
+        <!-- TAB PANEL 1: ITINERARY -->
+        <div id="panel-itinerary" class="space-y-6">
+          <div id="detail-flight-box" class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm"></div>
+          <div id="timeline-container" class="space-y-4"></div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+              <div class="flex items-center gap-2 mb-4">
+                <i data-lucide="bed-double" class="w-5 h-5 text-sky-600"></i>
+                <h3 class="text-base font-bold text-slate-900">Hospedajes Seleccionados (Hab. y Baño Privado)</h3>
+              </div>
+              <div id="lodging-list" class="space-y-3"></div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+              <div class="flex items-center gap-2 mb-4">
+                <i data-lucide="utensils" class="w-5 h-5 text-amber-600"></i>
+                <h3 class="text-base font-bold text-slate-900">Restaurantes Recomendados y Precios</h3>
+              </div>
+              <div id="dining-list" class="space-y-3"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB PANEL 2: MAP -->
+        <div id="panel-map" style="display: none;" class="space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+            <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs sm:text-sm font-bold text-slate-800" id="map-option-label">Ruta geográfica de la Opción 1</div>
+              <button id="btn-map-style" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700 shadow-sm transition">
+                <i data-lucide="layers" class="w-3.5 h-3.5 text-sky-600"></i>
+                <span id="map-style-label">Vista Satélite</span>
+              </button>
+            </div>
+            <div id="bolivia-map" class="w-full h-[420px] sm:h-[480px]"></div>
+            <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+              <div class="flex flex-wrap items-center gap-3">
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-sky-600 inline-block"></span> La Paz</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-600 inline-block"></span> Uyuni / Salar / Lagunas</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-indigo-600 inline-block"></span> Lago Titicaca</span>
+              </div>
+              <div class="text-[11px] font-medium text-slate-500">Línea punteada = Vuelo interno · Continua = Terrestre / 4×4 / Lancha</div>
+            </div>
+          </div>
+
+          <!-- Interactive Stop List synced to the Map -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+            <h3 class="text-sm font-bold text-slate-900 mb-3">Paradas incluidas en esta ruta (toca cualquiera para enfocarla en el mapa)</h3>
+            <div id="map-stops-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+          </div>
+        </div>
+
+        <!-- TAB PANEL 3: COSTS & PROVIDER LINKS -->
+        <div id="panel-costs" style="display: none;" class="space-y-5">
+          <div id="detail-costs-upgrade-bar" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3"></div>
+          <div id="detail-costs-body" class="space-y-4"></div>
+        </div>
+
+      </main>
+    </div>
+
+    <footer class="border-t border-slate-200 bg-white mt-10">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5 text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-2">
+        <div>Datos verificados el 21–22 de diciembre de 2026 · Fuentes: Google Flights, Google Hotels, Google Finance, TicketsBolivia, Mi Teleférico, Andes Salt Expeditions, Nomadex Bolivia.</div>
+        <div class="font-medium text-slate-600">Las tarifas aéreas y hoteleras pueden variar según disponibilidad al reservar.</div>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. GROUNDED REAL-WORLD DATASET & VERIFIED DEEP LINKS (DEC 21–22, 2026)
+    // =========================================================================
+    const FX = {
+      USD_COP: 3427.64851,
+      USD_BOB: 11.74454
+    };
+
+    const LINKS = {
+      flight_PEI_13_18: "https://www.google.com/travel/flights/search?tfs=CDEQAhoeEgoyMDI3LTAxLTEzagcIARIDUEVJcgcIARIDTFBCGh4SCjIwMjctMDEtMThqBwgBEgNMUEJyBwgBEgNQRUlAAUABSAFSA0NPUHp4Q2pSSVZqQnhieTAzWjJoaVJXOUJRbGRFTlZGQ1J5MHRMUzB0TFMwdExTMTJkMjF0TTBGQlFVRkJSM053Y3pGelNIUm5SekJCRWd4QlZqazRNREo4UVZZeU16a2FEQWljL1BVQkVBQWFBME5QVURnemNNT1dCdz09ugEECAEQAQ&curr=COP&gl=CO&hl=es-MX",
+      flight_PEI_12_18: "https://www.google.com/travel/flights/search?tfs=CDEQAhoeEgoyMDI3LTAxLTEyagcIARIDUEVJcgcIARIDTFBCGh4SCjIwMjctMDEtMThqBwgBEgNMUEJyBwgBEgNQRUlAAUABSAFSA0NPUHqAAUNqUklUV2hZWm5OcmJWTjRUSGRCUW0xUFJuZENSeTB0TFMwdExYWjBhR2t5T0MxdU1rRkJRVUZCUjNOd2N6RnpSVkp3ZVRCQkVoSkJWalV5TVRSOFFWWXhNRFY4UVZZeE1EVWFEQWlvNlBjQkVBQWFBME5QVURnemNMU2RCdz09ugEECAEQAQ&curr=COP&gl=CO&hl=es-MX",
+      flight_CLO_13_18: "https://www.google.com/travel/flights/search?tfs=CDEQAhoeEgoyMDI3LTAxLTEzagcIARIDQ0xPcgcIARIDTFBCGh4SCjIwMjctMDEtMThqBwgBEgNMUEJyBwgBEgNDTE9AAUABSAFSA0NPUHp4Q2pSSWFUVTNSMU5YTTJ0WFZ6UkJRbU13UkVGQ1J5MHRMUzB0TFMwdExYWjNiWEF5TWtGQlFVRkJSM053Y3pGdlMybHBPV0ZCRWd4QlZqazNNalo4UVZZeU16a2FEQWkwekpnQ0VBQWFBME5QVURnemNPbVhDQT09ugEECAEQAQ&curr=COP&gl=CO&hl=es-MX",
+      flight_CLO_12_18: "https://www.google.com/travel/flights/search?tfs=CDEQAhoeEgoyMDI3LTAxLTEyagcIARIDQ0xPcgcIARIDTFBCGh4SCjIwMjctMDEtMThqBwgBEgNMUEJyBwgBEgNDTE9AAUABSAFSA0NPUHqAAUNqUklXbGh1VlZKVFpVZ3RkVFJCUW14MlZVRkNSeTB0TFMwdExTMHRMUzEyZEdac05VRkJRVUZCUjNOd2N6RnZSeko2V0RoQkVoSkJWamt5TWpCOFFWWXhNRFY4UVZZeE1EVWFEQWpBc1k4Q0VBQWFBME5QVURnemNMZjFCdz09ugEECAEQAQ&curr=COP&gl=CO&hl=es-MX",
+      boa_lpb_uyu: "https://www.kayak.com.co/vuelos/La-Paz-El-Alto-Intl-LPB/Uyuni-Joya-Andina-UYU",
+      bus_uyuni: "https://www.ticketsbolivia.com/travel-by-bus/la_paz-uyuni.php",
+      bus_copacabana: "https://www.ticketsbolivia.com/travel-by-bus/la_paz-copacabana.php",
+      teleferico: "https://lapazteleferico.com/tarifas-mi-teleferico/",
+      taxi_lpb: "https://airmundo.com/en/la-paz-el-alto-airport/taxi/",
+      hotel_casafusion: "https://casafusion.com.bo/",
+      hotel_cristales: "https://www.google.com/maps/place//data=!4m2!3m1!19sChIJO-WgOYW7_5MR5RF7o9aXVKs",
+      hotel_lunasalada: "https://www.lunasaladahotel.com.bo/",
+      hotel_rosario: "https://www.gruporosario.com/es/hotel-rosario-la-paz/",
+      hotel_lacupula: "https://www.hotelcupula.com/",
+      tour_andes_fd: "https://www.andes-salt-uyuni.com.bo/",
+      tour_andes_3d: "https://www.andes-salt-uyuni.com.bo/tour/tour-salar-de-uyuni-3-dias-2-noches-lagunas-de-colores/",
+      tour_nomadex: "https://nomadexbolivia.com/tour/private-tour-stargazing-and-sunrise-in-the-uyuni-salt-flats/",
+      tour_valle: "https://wayhours.com/destinations/bolivia/la-paz/things-to-do/valle-de-la-luna-la-paz",
+      tour_cholitas: "https://hobletsonthego.com/where-weve-been/south-america/bolivia/cholitas/",
+      tour_isladelsol: "https://bushop.com/peru/isla-del-sol-tour/",
+      tour_rea: "https://perladeboliviatour.com/to_book/uyuni-salt-flats-colored-lagoons-3-days-2-nights-2/"
+    };
+
+    const FLIGHTS = {
+      opt1: {
+        PEI: {
+          cheap: {
+            cop: 4029980, airline: "Avianca (Tarifa Light · 10kg carry-on)",
+            url: LINKS.flight_PEI_13_18,
+            out: "Mié 13 Ene · AV 9802 PEI 06:45→07:40 BOG (escala diurna 13h50) + AV 239 BOG 21:30→02:20 (+1) LPB",
+            ret: "Lun 18 Ene · AV 224 LPB 03:25→06:10 BOG (1h55) + AV 9241 BOG 08:05→09:15 PEI",
+            dur: "18h 35m ida · 6h 50m regreso"
+          },
+          fast: {
+            cop: 4739320, airline: "Avianca (Tarifa Light · 10kg carry-on)",
+            url: LINKS.flight_PEI_13_18,
+            out: "Mié 13 Ene · AV 4846 PEI 18:45→19:40 BOG (1h50) + AV 239 BOG 21:30→02:20 (+1) LPB",
+            ret: "Lun 18 Ene · AV 224 LPB 03:25→06:10 BOG (1h55) + AV 9241 BOG 08:05→09:15 PEI",
+            dur: "6h 35m ida · 6h 50m regreso"
+          }
+        },
+        CLO: {
+          cheap: {
+            cop: 4597300, airline: "Avianca (Tarifa Light · 10kg carry-on)",
+            url: LINKS.flight_CLO_13_18,
+            out: "Mié 13 Ene · AV 9726 CLO 13:50→15:00 BOG (6h30) + AV 239 BOG 21:30→02:20 (+1) LPB",
+            ret: "Lun 18 Ene · AV 224 LPB 03:25→06:10 BOG (1h50) + AV 9419 BOG 08:00→09:15 CLO",
+            dur: "11h 30m ida · 6h 50m regreso"
+          },
+          fast: {
+            cop: 5238740, airline: "Avianca (Tarifa Light · 10kg carry-on)",
+            url: LINKS.flight_CLO_13_18,
+            out: "Mié 13 Ene · AV 9566 CLO 18:40→19:40 BOG (1h50) + AV 239 BOG 21:30→02:20 (+1) LPB",
+            ret: "Lun 18 Ene · AV 224 LPB 03:25→06:10 BOG (1h50) + AV 9419 BOG 08:00→09:15 CLO",
+            dur: "6h 40m ida · 6h 50m regreso"
+          }
+        }
+      },
+      opt2: {
+        PEI: {
+          cheap: {
+            cop: 4060200, airline: "Avianca (Tarifa Light · 10kg carry-on)",
+            url: LINKS.flight_PEI_12_18,
+            out: "Mar 12 Ene · AV 5214 PEI 21:30→22:40 BOG (9h20) + Mié 13 AV 105 BOG 08:00→11:25 CUZ / 12:30→14:45 LPB",
+            ret: "Lun 18 Ene · AV 104 LPB 15:50→16:05 CUZ / 17:10→20:45 BOG + Mar 19 AV 4889 06:00→07:05 PEI",
+            dur: "16h 15m ida · 16h 15m regreso"
+          },
+          fast: {
+            cop: 5380760, airline: "Avianca (Tarifa Light · 10kg carry-on)",
+            url: LINKS.flight_PEI_12_18,
+            out: "Mar 12 Ene · AV 4846 PEI 18:45→19:40 BOG (1h50) + AV 239 BOG 21:30→02:20 (+1) LPB",
+            ret: "Lun 18 Ene · AV 104 LPB 15:50→20:45 BOG (vía CUZ) o AV 224 03:25→09:15 PEI",
+            dur: "6h 35m ida · 6h 50m regreso"
+          }
+        },
+        CLO: {
+          cheap: {
+            cop: 4446400, airline: "Avianca (Tarifa Light · 10kg carry-on)",
+            url: LINKS.flight_CLO_12_18,
+            out: "Mar 12 Ene · AV 9220 CLO 22:30→23:30 BOG (8h30) + Mié 13 AV 105 BOG 08:00→11:25 CUZ / 12:30→14:45 LPB",
+            ret: "Lun 18 Ene · AV 104 LPB 15:50→16:05 CUZ / 17:10→20:45 BOG (4h55) + Mar 19 AV 8449 01:40→02:50 CLO",
+            dur: "15h 15m ida · 12h 00m regreso"
+          },
+          fast: {
+            cop: 5351960, airline: "Avianca (Tarifa Light · 10kg carry-on)",
+            url: LINKS.flight_CLO_12_18,
+            out: "Mar 12 Ene · AV 9202 CLO 17:50→18:55 BOG (2h35) + AV 239 BOG 21:30→02:20 (+1) LPB",
+            ret: "Lun 18 Ene · AV 224 LPB 03:25→06:10 BOG (1h50) + AV 9419 BOG 08:00→09:15 CLO",
+            dur: "7h 30m ida · 6h 50m regreso"
+          }
+        }
+      },
+      opt3: {
+        PEI: {
+          cheap: {
+            cop: 4060200, airline: "Avianca (Tarifa Light · 10kg carry-on)",
+            url: LINKS.flight_PEI_12_18,
+            out: "Mar 12 Ene · AV 5214 PEI 21:30→22:40 BOG (9h20) + Mié 13 AV 105 BOG 08:00→14:45 LPB",
+            ret: "Lun 18 Ene · AV 224 LPB 03:25→06:10 BOG (1h55) + AV 9241 BOG 08:05→09:15 PEI",
+            dur: "16h 15m ida · 6h 50m regreso"
+          },
+          fast: {
+            cop: 5380760, airline: "Avianca (Tarifa Light · 10kg carry-on)",
+            url: LINKS.flight_PEI_12_18,
+            out: "Mar 12 Ene · AV 4846 PEI 18:45→19:40 BOG (1h50) + AV 239 BOG 21:30→02:20 (+1) LPB",
+            ret: "Lun 18 Ene · AV 224 LPB 03:25→06:10 BOG (1h55) + AV 9241 BOG 08:05→09:15 PEI",
+            dur: "6h 35m ida · 6h 50m regreso"
+          }
+        },
+        CLO: {
+          cheap: {
+            cop: 4446400, airline: "Avianca (Tarifa Light · 10kg carry-on)",
+            url: LINKS.flight_CLO_12_18,
+            out: "Mar 12 Ene · AV 9220 CLO 22:30→23:30 BOG (8h30) + Mié 13 AV 105 BOG 08:00→14:45 LPB",
+            ret: "Lun 18 Ene · AV 224 LPB 03:25→06:10 BOG (1h50) + AV 9419 BOG 08:00→09:15 CLO",
+            dur: "15h 15m ida · 6h 50m regreso"
+          },
+          fast: {
+            cop: 5351960, airline: "Avianca (Tarifa Light · 10kg carry-on)",
+            url: LINKS.flight_CLO_12_18,
+            out: "Mar 12 Ene · AV 9202 CLO 17:50→18:55 BOG (2h35) + AV 239 BOG 21:30→02:20 (+1) LPB",
+            ret: "Lun 18 Ene · AV 224 LPB 03:25→06:10 BOG (1h50) + AV 9419 BOG 08:00→09:15 CLO",
+            dur: "7h 30m ida · 6h 50m regreso"
+          }
+        }
+      }
+    };
+
+    const OPTIONS = [
+      {
+        id: "opt1",
+        num: 1,
+        badge: "Mejor Costo-Beneficio",
+        badgeColor: "bg-emerald-100 text-emerald-800 border-emerald-200",
+        title: "Opción 1: Espejo Inteligente",
+        subtitle: "La Paz + Salar de Uyuni (Atardecer + Amanecer Espejo)",
+        dates: "Mié 13 – Lun 18 Ene 2027 (6 días / 5 noches)",
+        img: "https://discovery.sndimg.com/content/dam/images/discovery/fullset/2020/3/3/GettyImages-697551975.jpg.rend.hgtvcom.1280.960.suffix/1583271262173.jpeg",
+        fallbackClass: "card-img-fallback-1",
+        transportLabel: "Bus cama nocturno 160° (Trans Titicaca)",
+        lodgingSummary: "Casa Fusión (4.4★) + Cristales de Sal (4.6★)",
+        highlights: [
+          "Tarifa aérea más baja de enero + 2 noches ahorradas en bus cama.",
+          "Doble oportunidad de efecto espejo (atardecer + amanecer/estrellas).",
+          "Cero riesgo de cancelaciones de vuelos BoA + noche colchón en La Paz."
+        ],
+        tradeoff: "Incluye 2 trayectos nocturnos en bus de 9 horas (carretera asfaltada).",
+        baseCostsUSD: { transport: 136.52, lodging: 251.90, tours: 288.73, food: 150.00 },
+        lodging: [
+          {
+            name: "Casa Fusión Hotel Boutique", city: "La Paz (Sopocachi)", rating: "4.4★ (251 reseñas)",
+            nights: "2 noches (Mié 13→14 y Dom 17→18)", rateUSD: 65.70, rateNote: "$65.70 / $70.20 noche",
+            url: LINKS.hotel_casafusion,
+            address: "Calle Miguel de Cervantes 2725, Sopocachi",
+            perks: "Hab. doble privada + baño privado amplio, desayuno incluido (empacan para llevar), oxígeno disponible para altura, a 1 min de Mi Teleférico.",
+            caveat: "Avisar check-in de madrugada (03:00 AM) para la noche del Mié 13→14 Ene."
+          },
+          {
+            name: "Hotel Cristales de Sal", city: "Uyuni (Centro)", rating: "4.6★ (258 reseñas)",
+            nights: "1 noche (Vie 15→Sáb 16)", rateUSD: 116.00, rateNote: "$116.00 / noche",
+            url: LINKS.hotel_cristales,
+            address: "Av. Colón Nº 379 Esq. Novena, Uyuni",
+            perks: "Construido en sal, hab. y baño privado, calefactor eléctrico en habitación (clave en Uyuni), excelente presión de agua caliente, desayuno buffet.",
+            caveat: "Llevar tapones de oídos por perros callejeros en la noche."
+          }
+        ],
+        dining: [
+          { name: "Popular Cocina Boliviana", city: "La Paz", priceBOB: "170–240 BOB (2 pax)", desc: "Menú 3 tiempos de cocina boliviana moderna (85 BOB/p almuerzo)." },
+          { name: "Mercado Lanza", city: "La Paz", priceBOB: "20–30 BOB (2 pax)", desc: "Almuerzo local auténtico y jugos frescos en el corazón paceño." },
+          { name: "Minuteman Revolutionary Pizza", city: "Uyuni", priceBOB: "120–160 BOB (2 pax)", desc: "Pizzas artesanales famosas en Hotel Tonito (abre 17:30–20:45; cerrado martes)." },
+          { name: "Restaurante Tika", city: "Uyuni", priceBOB: "160–320 BOB (2 pax)", desc: "Cocina andina contemporánea (llama, quinua) para cena especial (16:00–22:00)." }
+        ],
+        days: [
+          {
+            day: "Día 1 · Mié 13 Ene", title: "Salida desde Colombia hacia La Paz",
+            items: [
+              { time: "06:45 / 13:50", type: "Vuelo", title: "Vuelo internacional hacia Bogotá y conexión a La Paz (LPB)", desc: "Avianca Light (incluye carry-on 10 kg + artículo personal). Vuelo AV 239 sale de BOG a las 21:30 y aterriza en El Alto (4,061 m) a las 02:20 del jueves.", costUSD: 0, note: "Incluido en boleto aéreo" }
+            ]
+          },
+          {
+            day: "Día 2 · Jue 14 Ene", title: "Aclimatación en La Paz, Teleférico y Bus Nocturno a Uyuni",
+            items: [
+              { time: "02:20 – 03:15", type: "Transporte", title: "Llegada a LPB y taxi oficial a Sopocachi", desc: "Bajar de 4,061 m a 3,600 m de inmediato ayuda contra el soroche. Taxi oficial aeropuerto: 80 BOB (~$6.81 USD).", costUSD: 6.81 },
+              { time: "03:15 – 10:30", type: "Hotel", title: "Descanso inmediato en Casa Fusión Hotel Boutique", desc: "Noche reservada desde el Mié 13. Desayuno incluido y té de coca. Check-out 12:00 (guardan maletas gratis hasta las 20:00).", costUSD: 65.70 },
+              { time: "11:00 – 13:30", type: "Tour", title: "Circuito Panorámico Mi Teleférico + Centro Histórico", desc: "Líneas Amarilla → Plateada → Roja (9 BOB/p). Visita a Plaza Murillo, Calle Jaén y Mercado de las Brujas (gratuitos).", costUSD: 1.53 },
+              { time: "13:30 – 15:00", type: "Comida", title: "Almuerzo en Popular Cocina Boliviana", desc: "Menú de 3 pasos de cocina boliviana moderna (85 BOB/p + bebidas ≈ 200 BOB total).", costUSD: 17.03 },
+              { time: "15:30 – 19:30", type: "Tour", title: "Mirador Killi Killi + Cena ligera en Sopocachi", desc: "Atardecer panorámico sobre La Paz y el Illimani (gratis). Cena ligera antes del bus (~120 BOB).", costUSD: 10.22 },
+              { time: "21:00 – 06:00", type: "Bus", title: "Bus Nocturno Cama 160° La Paz → Uyuni (Trans Titicaca)", desc: "Salida Terminal de Buses (tasa 2.50 BOB/p). Incluye cena caliente y cobijas. Carretera asfaltada (9h).", costUSD: 56.43 }
+            ]
+          },
+          {
+            day: "Día 3 · Vie 15 Ene", title: "Salar de Uyuni Full Day + Atardecer Efecto Espejo",
+            items: [
+              { time: "06:00 – 09:30", type: "Hotel", title: "Llegada a Uyuni, guarda de equipaje y desayuno", desc: "Deja mochilas en Hotel Cristales de Sal (4.6★). Desayuno caliente en centro de Uyuni (~80 BOB).", costUSD: 6.81 },
+              { time: "10:30 – 19:30", type: "Tour", title: "Tour Full Day Salar de Uyuni + Atardecer (Andes Salt Expeditions)", desc: "4×4 compartido: Cementerio de Trenes, Colchani, Ojos de Sal, Playa Blanca, Monumento Dakar y zona inundada para fotos de espejo al atardecer. Incluye almuerzo y botas de agua. (Nota: Isla Incahuasi suele estar inundada en enero).", costUSD: 160.00 },
+              { time: "20:00 – 21:30", type: "Comida", title: "Cena en Minuteman Pizza o Restaurante Tika", desc: "Pizza artesanal o cocina andina caliente en el centro de Uyuni (~150 BOB).", costUSD: 12.77 },
+              { time: "21:30", type: "Hotel", title: "Noche en Hotel Cristales de Sal (Uyuni)", desc: "Habitación privada con baño privado y calefactor eléctrico. Acostarse temprano para el amanecer.", costUSD: 116.00 }
+            ]
+          },
+          {
+            day: "Día 4 · Sáb 16 Ene", title: "Amanecer & Estrellas en el Salar + Regreso Nocturno a La Paz",
+            items: [
+              { time: "03:00 – 07:30", type: "Tour", title: "Tour Amanecer y Observación de Estrellas (Nomadex Bolivia)", desc: "El momento de menos viento del día = máximo efecto espejo bajo la Vía Láctea y el alba. Incluye 4×4 y guía.", costUSD: 110.00 },
+              { time: "08:00 – 12:00", type: "Hotel", title: "Desayuno buffet y descanso en Hotel Cristales de Sal", desc: "Ducha caliente, descanso y check-out 12:00 (guarda de equipaje en recepción).", costUSD: 0 },
+              { time: "13:00 – 19:30", type: "Comida", title: "Almuerzo en Hotaru Uyuni + Tarde libre + Cena en Tika", desc: "Almuerzo japonés casual (~90 BOB) y cena andina (~220 BOB) antes de abordar el bus.", costUSD: 26.39 },
+              { time: "21:00 – 06:00", type: "Bus", title: "Bus Nocturno Cama 160° Uyuni → La Paz (Trans Titicaca)", desc: "Regreso nocturno cómodo a La Paz (9h). Tasa terminal 2.50 BOB/p.", costUSD: 56.43 }
+            ]
+          },
+          {
+            day: "Día 5 · Dom 17 Ene", title: "Valle de la Luna, Cholitas Wrestling y Noche Colchón en La Paz",
+            items: [
+              { time: "06:30 – 10:00", type: "Hotel", title: "Llegada a Casa Fusión Hotel Boutique (Sopocachi)", desc: "Dejar equipaje, desayuno/café y refrescarse tras el bus (~100 BOB).", costUSD: 8.51 },
+              { time: "10:30 – 13:30", type: "Tour", title: "Excursión al Valle de la Luna (Zona Sur)", desc: "Formaciones geológicas lunares a 30 min del centro. Entrada 30 BOB/p + taxi ida/vuelta (~80 BOB).", costUSD: 11.92 },
+              { time: "14:00 – 15:30", type: "Comida", title: "Almuerzo de despedida en Zona Sur o Sopocachi", desc: "Cocina boliviana o café de especialidad (~180 BOB).", costUSD: 15.33 },
+              { time: "17:00 – 19:00", type: "Tour", title: "Cholitas Wrestling en El Alto (Función de Domingo)", desc: "Ícono cultural paceño en el Multifuncional de la Ceja (80 BOB/p en puerta). Llevar chaqueta abrigada.", costUSD: 13.62 },
+              { time: "20:00 – 00:30", type: "Hotel", title: "Cena y descanso en Casa Fusión (Noche Colchón)", desc: "Cena (~150 BOB) y 4–5 horas de descanso en cama privada antes de salir al aeropuerto.", costUSD: 82.97 }
+            ]
+          },
+          {
+            day: "Día 6 · Lun 18 Ene", title: "Vuelo de Regreso a Colombia",
+            items: [
+              { time: "00:45 – 01:30", type: "Transporte", title: "Taxi oficial de Sopocachi a Aeropuerto El Alto (LPB)", desc: "Coordinado con recepción del hotel (80 BOB).", costUSD: 6.81 },
+              { time: "03:25 – 09:15", type: "Vuelo", title: "Vuelo AV 224 LPB→BOG (03:25→06:10) + conexión a PEI/CLO", desc: "Llegada a Colombia a las 09:15 AM descansando el resto del lunes.", costUSD: 0, note: "Incluido en boleto aéreo" }
+            ]
+          }
+        ]
+      },
+      {
+        id: "opt2",
+        num: 2,
+        badge: "Expedición Más Icónica",
+        badgeColor: "bg-amber-100 text-amber-800 border-amber-200",
+        title: "Opción 2: Altiplano Total (3D/2N)",
+        subtitle: "La Paz + Salar de Uyuni + Lagunas Colorada, Verde y Géiseres",
+        dates: "Mar 12 – Lun 18 Ene 2027 (7 días / 6 noches)",
+        img: "https://media.istockphoto.com/id/804143238/es/foto/impresionante-laguna-colorada-lago-rojo-reflexi%C3%B3n-p%C3%A1jaros-flamencos-andino-y-desierto-de.jpg?s=612x612&w=0&k=20&c=8dZHfi4F3wiD2kr2Tgp3MOcLy2nAQlYSRoagx0E318g=",
+        fallbackClass: "card-img-fallback-2",
+        transportLabel: "Bus nocturno 160° + 4×4 Toyota Land Cruiser",
+        lodgingSummary: "Casa Fusión (4.4★) + Hotel de Sal & Refugio Privado",
+        highlights: [
+          "El circuito más famoso de Sudamérica: Salar + Reserva Eduardo Avaroa.",
+          "Llegada diurna a La Paz (14:45 con AV 105) + 1 noche de aclimatación real.",
+          "Incluye suplemento de habitación y baño privado durante la expedición 3D/2N."
+        ],
+        tradeoff: "Alcanza 4,900 m de altitud y exige regresar en bus nocturno el Dom 17 para vuelo 15:50 del Lun 18 (9h50 de margen).",
+        baseCostsUSD: { transport: 136.52, lodging: 65.70, tours: 615.98, food: 110.00 },
+        lodging: [
+          {
+            name: "Casa Fusión Hotel Boutique", city: "La Paz (Sopocachi)", rating: "4.4★ (251 reseñas)",
+            nights: "1 noche (Mié 13→Jue 14)", rateUSD: 65.70, rateNote: "$65.70 / noche",
+            url: LINKS.hotel_casafusion,
+            address: "Calle Miguel de Cervantes 2725, Sopocachi",
+            perks: "Aclimatación cómoda a 3,600 m antes de subir al Altiplano Sur. Hab. y baño privado, desayuno incluido y oxígeno.",
+            caveat: "Guardar equipaje grande en recepción o locker si viajan ligero al 4×4."
+          },
+          {
+            name: "Hotel de Sal Privado + Alojamiento Villamar/Huayllajara", city: "Ruta 3D/2N (Andes Salt)", rating: "Incluido en expedición",
+            nights: "2 noches (Vie 15→Dom 17)", rateUSD: 0, rateNote: "Incluido en $570 tour 2 pax",
+            url: LINKS.tour_andes_3d,
+            address: "Borde del Salar (N1) y Reserva Eduardo Avaroa (N2)",
+            perks: "Se incluye suplemento (+$35 USD/p) para garantizar habitación doble privada con baño privado en ambas noches de la expedición.",
+            caveat: "En enero los hoteles de sal sobre el salar inundado se reubican al borde seco; llevar ropa térmica (0 °C nocturno)."
+          }
+        ],
+        dining: [
+          { name: "Comidas Expedición 3D/2N", city: "Ruta Altiplano", priceBOB: "Incluido (3A, 2C, 2D)", desc: "Desayunos, almuerzos, cenas calientes y vino boliviano incluidos en el tour 4×4." },
+          { name: "Popular Cocina Boliviana", city: "La Paz", priceBOB: "170–240 BOB (2 pax)", desc: "Almuerzo imperdible del Jue 14 antes de partir hacia Uyuni." },
+          { name: "Mercado Lanza / Salteñas", city: "La Paz", priceBOB: "30–50 BOB (2 pax)", desc: "Desayuno tradicional el Lun 18 al llegar del bus nocturno." },
+          { name: "Ali Pacha (Opcional)", city: "La Paz", priceBOB: "~600 BOB (2 pax)", desc: "Menú degustación de autor plant-based si desean cena especial en La Paz." }
+        ],
+        days: [
+          {
+            day: "Día 1 · Mar 12 Ene", title: "Salida nocturna desde Colombia hacia Bogotá",
+            items: [
+              { time: "21:30 / 22:30", type: "Vuelo", title: "Vuelo PEI/CLO → BOG (AV 5214 / AV 9220)", desc: "Conexión nocturna en Bogotá para abordar el vuelo diurno AV 105 hacia La Paz.", costUSD: 0, note: "Incluido en boleto aéreo" }
+            ]
+          },
+          {
+            day: "Día 2 · Mié 13 Ene", title: "Llegada diurna a La Paz (14:45) y Aclimatación",
+            items: [
+              { time: "08:00 – 14:45", type: "Vuelo", title: "AV 105 BOG → CUZ (1h05) → La Paz (LPB)", desc: "Aterrizaje con luz solar (mucho más amable con la altura de 4,061 m que llegar de madrugada).", costUSD: 0, note: "Incluido en boleto aéreo" },
+              { time: "15:15 – 19:00", type: "Hotel", title: "Check-in en Casa Fusión + Paseo suave en Sopocachi", desc: "Taxi oficial 80 BOB. Descanso, hidratación, té de coca y caminata suave sin esfuerzos bruscos.", costUSD: 72.51 },
+              { time: "19:30 – 21:00", type: "Comida", title: "Cena ligera en Sopocachi", desc: "Sopa de quinua / cena liviana ideal para la primera noche en altura (~180 BOB).", costUSD: 15.33 }
+            ]
+          },
+          {
+            day: "Día 3 · Jue 14 Ene", title: "La Paz Completa + Bus Nocturno a Uyuni",
+            items: [
+              { time: "09:00 – 12:30", type: "Tour", title: "Valle de la Luna + Circuito Mi Teleférico", desc: "Mañana despejada en Valle de la Luna (30 BOB/p) y vistas aéreas por líneas Verde/Amarilla/Roja (9 BOB/p).", costUSD: 13.45 },
+              { time: "13:00 – 15:00", type: "Comida", title: "Almuerzo en Popular Cocina Boliviana", desc: "Menú 3 tiempos (200 BOB para los 2).", costUSD: 17.03 },
+              { time: "15:30 – 19:30", type: "Tour", title: "Centro Histórico, Calle Jaén y Mercado de las Brujas", desc: "Compra de snacks, agua y ropa térmica económica si hace falta. Cena ligera (~140 BOB).", costUSD: 11.92 },
+              { time: "21:00 – 06:00", type: "Bus", title: "Bus Nocturno Cama 160° La Paz → Uyuni (Trans Titicaca)", desc: "Salida 21:00 con cena caliente y cobijas. Llegada 06:00 AM a Uyuni.", costUSD: 56.43 }
+            ]
+          },
+          {
+            day: "Día 4 · Vie 15 Ene", title: "Expedición 3D/2N — Día 1: Salar de Uyuni Efecto Espejo",
+            items: [
+              { time: "09:30 – 18:30", type: "Tour", title: "Inicio Tour 3D/2N (Andes Salt Expeditions · 4×4)", desc: "Cementerio de Trenes, Colchani, Ojos de Sal, Playa Blanca, Monumento Dakar y espejo de agua (Isla Incahuasi 30 BOB/p solo si está seca). Almuerzo en el Salar y atardecer.", costUSD: 575.11, note: "Cubre 3D/2N + baño privado" },
+              { time: "19:00", type: "Hotel", title: "Noche 1 en Hotel de Sal (Habitación y baño privado)", desc: "Cena caliente con vino boliviano incluida en la expedición.", costUSD: 0 }
+            ]
+          },
+          {
+            day: "Día 5 · Sáb 16 Ene", title: "Expedición 3D/2N — Día 2: Lagunas Altiplánicas y Flamencos",
+            items: [
+              { time: "08:00 – 17:30", type: "Tour", title: "Lagunas Cañapa, Hedionda, Desierto Siloli y Laguna Colorada", desc: "Avistamiento de flamencos andinos, Árbol de Piedra y entrada a Reserva Nacional Eduardo Avaroa (150 BOB/p en efectivo). Altitud hasta 4,600 m.", costUSD: 25.54 },
+              { time: "18:30", type: "Hotel", title: "Noche 2 en Alojamiento Villamar / Huayllajara (Hab. + baño privado)", desc: "Cena caliente incluida. Suplemento privado ya contemplado en el presupuesto.", costUSD: 0 }
+            ]
+          },
+          {
+            day: "Día 6 · Dom 17 Ene", title: "Expedición 3D/2N — Día 3: Géiseres, Termas y Bus a La Paz",
+            items: [
+              { time: "05:00 – 12:30", type: "Tour", title: "Géiseres Sol de Mañana (4,900 m), Termas de Polques y Laguna Verde", desc: "Fumarolas volcánicas al amanecer, baño termal opcional (30 BOB/p) y Desierto Salvador Dalí.", costUSD: 10.22 },
+              { time: "12:30 – 18:30", type: "Transporte", title: "Retorno en 4×4 por Valle de las Rocas hacia Uyuni", desc: "Llegada a Uyuni ~18:30. Cena caliente en Uyuni (~150 BOB) y ducha rápida.", costUSD: 12.77 },
+              { time: "21:00 – 06:00", type: "Bus", title: "Bus Nocturno Cama 160° Uyuni → La Paz (Trans Titicaca)", desc: "Llegada a La Paz 06:00 AM del lunes con casi 10 horas de margen antes del vuelo de la tarde.", costUSD: 56.43 }
+            ]
+          },
+          {
+            day: "Día 7 · Lun 18 Ene", title: "Mañana de Colchón en La Paz y Vuelo de Regreso",
+            items: [
+              { time: "06:30 – 12:30", type: "Comida", title: "Desayuno, café y compras de recuerdos en La Paz", desc: "Desayuno tranquilo y almuerzo temprano (~200 BOB) en Sopocachi o Centro.", costUSD: 17.03 },
+              { time: "13:00 – 13:45", type: "Transporte", title: "Taxi oficial al Aeropuerto El Alto (80 BOB)", desc: "Check-in holgado para vuelo internacional de la tarde.", costUSD: 6.81 },
+              { time: "15:50", type: "Vuelo", title: "Vuelo AV 104 LPB → CUZ → BOG → PEI/CLO", desc: "Salida diurna cómoda a las 15:50 sin madrugar.", costUSD: 0, note: "Incluido en boleto aéreo" }
+            ]
+          }
+        ]
+      },
+      {
+        id: "opt3",
+        num: 3,
+        badge: "Máximo Confort · 3 Destinos",
+        badgeColor: "bg-indigo-100 text-indigo-800 border-indigo-200",
+        title: "Opción 3: Andes & Agua (Aéreo + Titicaca)",
+        subtitle: "La Paz + Uyuni en Avión (Hotel de Sal) + Lago Titicaca (Isla del Sol)",
+        dates: "Mar 12 – Lun 18 Ene 2027 (7 días / 6 noches)",
+        img: "https://ganasdemundo.com/wp-content/uploads/2020/04/isla-del-sol-4-scaled.jpg",
+        fallbackClass: "card-img-fallback-3",
+        transportLabel: "Vuelo interno BoA (1h) + Bus diurno Titicaca (4h)",
+        lodgingSummary: "Casa Fusión + Luna Salada (4.4★) + La Cúpula (4.6★)",
+        highlights: [
+          "Cero buses nocturnos: vuelo BoA LPB↔UYU de 1 hora (con 48h de colchón anti-retrasos).",
+          "Noche icónica en Hotel Luna Salada frente al Salar + noche frente al Lago Titicaca.",
+          "Combina los 3 grandes paisajes de Bolivia en una sola semana."
+        ],
+        tradeoff: "Inversión mayor por el vuelo doméstico BoA (~$600 USD/2 pax) y 6 noches en hoteles boutique.",
+        baseCostsUSD: { transport: 670.68, lodging: 565.90, tours: 182.14, food: 175.00 },
+        lodging: [
+          {
+            name: "Casa Fusión Hotel Boutique", city: "La Paz (Sopocachi)", rating: "4.4★ (251 reseñas)",
+            nights: "3 noches (12→14 y 17→18)", rateUSD: 65.70, rateNote: "$65.70 / $70.20 noche",
+            url: LINKS.hotel_casafusion,
+            address: "Calle Miguel de Cervantes 2725, Sopocachi",
+            perks: "Base cómoda con oxígeno y desayuno antes de Uyuni y noche final de descanso antes del vuelo 03:25 AM.",
+            caveat: "Reservar noche 12→13 para check-in inmediato a las 03:00 AM si toman AV 239."
+          },
+          {
+            name: "Hotel Luna Salada (o Cristales de Sal)", city: "Colchani (Borde del Salar)", rating: "4.4★ (1.4K reseñas)",
+            nights: "1 noche (Jue 14→Vie 15)", rateUSD: 220.70, rateNote: "$220.70 noche (toggle -$105)",
+            url: LINKS.hotel_lunasalada,
+            address: "A 25 km de Uyuni, Colchani",
+            perks: "Hotel de sal icónico con terraza y fogata frente al Salar, calefacción potente en habitación, agua caliente y desayuno.",
+            caveat: "Baño y restaurante fríos (llevar chaqueta a cenar); 25 km fuera de Uyuni."
+          },
+          {
+            name: "Hotel Rosario La Paz", city: "La Paz (Centro Histórico)", rating: "4.3★ (449 reseñas)",
+            nights: "1 noche (Vie 15→Sáb 16)", rateUSD: 88.20, rateNote: "$88.20 / noche",
+            url: LINKS.hotel_rosario,
+            address: "Av. Illampu 704, Centro Histórico",
+            perks: "A pasos del Mercado de las Brujas y terminal de buses a Copacabana; desayuno incluido y guarda equipaje.",
+            caveat: "Pedir habitación con vista al patio interior para evitar ruido de la avenida."
+          },
+          {
+            name: "Hostal La Cúpula (Hab. Doble Superior)", city: "Copacabana (Lago Titicaca)", rating: "4.6★ (660 reseñas)",
+            nights: "1 noche (Sáb 16→Dom 17)", rateUSD: 55.40, rateNote: "$55.40 / noche",
+            url: LINKS.hotel_lacupula,
+            address: "Michel Pérez 1-3, Copacabana",
+            perks: "Vista panorámica al Lago Titicaca, baño privado con agua caliente, calefacción, jardines con alpacas y desayuno incluido.",
+            caveat: "Caminata corta en subida desde el muelle (a 3,841 m se siente empinada; taxi cuesta ~10 BOB)."
+          }
+        ],
+        dining: [
+          { name: "Popular Cocina Boliviana", city: "La Paz", priceBOB: "170–240 BOB (2 pax)", desc: "Cocina boliviana de autor a precio muy competitivo (almuerzo 3 pasos)." },
+          { name: "Restaurante Luna Salada / Tika", city: "Colchani / Uyuni", priceBOB: "250–380 BOB (2 pax)", desc: "Cena andina con vista al Salar o en el centro de Uyuni." },
+          { name: "La Orilla (Av. 6 de Agosto)", city: "Copacabana", priceBOB: "80–120 BOB (2 pax)", desc: "Trucha fresca del Lago Titicaca a la plancha o al ajillo con vista al lago." },
+          { name: "Gustu (Opcional Fine Dining)", city: "La Paz (Calacoto)", priceBOB: "1,080 BOB (2 pax)", desc: "Referente gastronómico de Bolivia (~$46 USD/p al cambio 11.74 BOB/USD)." }
+        ],
+        days: [
+          {
+            day: "Día 1 · Mar 12 Ene", title: "Vuelo Rápido Colombia → La Paz (1 Escala)",
+            items: [
+              { time: "17:50 – 02:20", type: "Vuelo", title: "AV 9202 CLO 17:50→18:55 BOG + AV 239 BOG 21:30→02:20 LPB", desc: "Solo 7h30 totales de viaje (o 6h35 desde Pereira). Llegada directa a La Paz.", costUSD: 0, note: "Incluido en boleto aéreo" }
+            ]
+          },
+          {
+            day: "Día 2 · Mié 13 Ene", title: "Aclimatación Suave en La Paz, Teleférico y Valle de la Luna",
+            items: [
+              { time: "03:00 – 10:30", type: "Hotel", title: "Descanso inmediato en Casa Fusión Hotel Boutique", desc: "Taxi aeropuerto (80 BOB). Desayuno incluido y aclimatación tranquila.", costUSD: 72.51 },
+              { time: "11:00 – 15:00", type: "Tour", title: "Valle de la Luna (30 BOB/p) + Almuerzo en Popular Cocina", desc: "Recorrido fotográfico por Zona Sur y almuerzo de 3 tiempos (~200 BOB).", costUSD: 29.00 },
+              { time: "16:00 – 19:00", type: "Tour", title: "Circuito Mi Teleférico (Roja → Plateada → Amarilla) + Mirador Killi Killi", desc: "Atardecer aéreo sobre la ciudad y cena en Sopocachi (~180 BOB).", costUSD: 16.86 },
+              { time: "21:00", type: "Hotel", title: "Segunda noche en Casa Fusión (descanso completo)", desc: "Preparar equipaje de mano (BoA permite 20 kg bodega, pero carry-on estricto 5–7 kg).", costUSD: 65.70 }
+            ]
+          },
+          {
+            day: "Día 3 · Jue 14 Ene", title: "Vuelo BoA a Uyuni + Full Day Salar + Noche en Hotel de Sal",
+            items: [
+              { time: "07:50 – 08:50", type: "Vuelo", title: "Vuelo doméstico BoA OB 306 La Paz (LPB) → Uyuni (UYU)", desc: "1 hora de vuelo directo ahorrando 9h de carretera. Benchmark ida y vuelta 2 pax: ~$600 USD.", costUSD: 600.00 },
+              { time: "10:30 – 19:30", type: "Tour", title: "Full Day Salar de Uyuni + Atardecer Espejo (Andes Salt)", desc: "Cementerio de Trenes, Colchani, Playa Blanca, Dakar y sector de espejo al atardecer. Almuerzo y botas de agua incluidos.", costUSD: 160.00 },
+              { time: "20:00", type: "Hotel", title: "Noche icónica en Hotel Luna Salada (Colchani)", desc: "Hotel construido 100% en sal al borde del Salar. Fogata nocturna, cena (~260 BOB) y desayuno incluido.", costUSD: 242.84 }
+            ]
+          },
+          {
+            day: "Día 4 · Vie 15 Ene", title: "Vuelo BoA de Regreso a La Paz (48h de Colchón) + Centro Histórico",
+            items: [
+              { time: "09:00 – 10:00", type: "Vuelo", title: "Vuelo BoA OB 305 Uyuni (UYU) → La Paz (LPB)", desc: "Al volar el viernes, mantienes 48+ horas de margen ante posibles retrasos climáticos de enero.", costUSD: 0, note: "Incluido en RT BoA" },
+              { time: "11:30 – 18:00", type: "Tour", title: "Check-in Hotel Rosario La Paz + Mercado de las Brujas y Calle Jaén", desc: "Tarde relajada caminando el casco colonial y cena en La Paz (~220 BOB).", costUSD: 106.93 }
+            ]
+          },
+          {
+            day: "Día 5 · Sáb 16 Ene", title: "Lago Titicaca: Bus a Copacabana, Basílica y Atardecer en Cerro Calvario",
+            items: [
+              { time: "07:30 – 11:30", type: "Bus", title: "Bus diurno Vicuña Travel La Paz → Copacabana + Ferry Tiquina", desc: "Bus semi-cama ($7 USD/p) con cruce panorámico en barcaza por el Estrecho de Tiquina (2 BOB/p).", costUSD: 14.34 },
+              { time: "12:00 – 14:30", type: "Comida", title: "Check-in Hostal La Cúpula + Almuerzo de Trucha en La Orilla", desc: "Trucha fresca del Titicaca (~100 BOB) y visita gratuita a la Basílica de Copacabana.", costUSD: 63.91 },
+              { time: "16:30 – 18:30", type: "Tour", title: "Subida al Cerro Calvario (10 BOB/p) + Cena frente al lago", desc: "Vista 360° del lago navegable más alto del mundo (3,815 m). Llevar impermeable (enero es mes lluvioso).", costUSD: 11.92 }
+            ]
+          },
+          {
+            day: "Día 6 · Dom 17 Ene", title: "Isla del Sol (Yumani) + Regreso a La Paz",
+            items: [
+              { time: "08:30 – 13:00", type: "Tour", title: "Lancha a Isla del Sol (Yumani Sur) + Escalinata del Inca", desc: "Navegación de 1.5h (70 BOB/p ida y vuelta) + tasa comunitaria 20 BOB/p (solo efectivo, no hay cajeros). Retorno a mediodía.", costUSD: 15.33 },
+              { time: "13:30 – 17:30", type: "Bus", title: "Bus Copacabana → La Paz (Vicuña Travel / Trans Titicaca)", desc: "Regreso diurno antes del cierre del ferry de Tiquina (18:30). Almuerzo ligero antes de salir (~100 BOB).", costUSD: 22.85 },
+              { time: "18:30 – 00:30", type: "Hotel", title: "Cena de despedida y descanso en Casa Fusión Hotel Boutique", desc: "Ducha caliente, cena (~180 BOB) y descanso en cama antes del vuelo de madrugada.", costUSD: 85.53 }
+            ]
+          },
+          {
+            day: "Día 7 · Lun 18 Ene", title: "Regreso Rápido a Colombia",
+            items: [
+              { time: "03:25 – 09:15", type: "Vuelo", title: "AV 224 LPB 03:25→06:10 BOG + AV 9419/9241 → CLO/PEI (09:15)", desc: "Taxi oficial 00:45 (80 BOB). Llegada a casa a media mañana.", costUSD: 6.81 }
+            ]
+          }
+        ]
+      }
+    ];
+
+    const LOCATIONS = [
+      { id: "lpb", name: "Aeropuerto El Alto (LPB)", lat: -16.5133, lng: -68.1922, alt: "4,061 m", group: "lapaz", opts: [1,2,3], desc: "Puerta de entrada internacional desde Bogotá. Taxi oficial al centro: 80 BOB." },
+      { id: "lapaz", name: "La Paz (Sopocachi / Plaza Murillo)", lat: -16.4958, lng: -68.1333, alt: "3,625 m", group: "lapaz", opts: [1,2,3], desc: "Casa Fusión Hotel Boutique (4.4★), Mi Teleférico (3 BOB), Mercado de las Brujas y Popular Cocina." },
+      { id: "valle", name: "Valle de la Luna", lat: -16.5672, lng: -68.0944, alt: "3,400 m", group: "lapaz", opts: [1,2,3], desc: "Formaciones arcillosas en Zona Sur. Entrada 30 BOB, abierto 09:00–17:00." },
+      { id: "uyu", name: "Aeropuerto Joya Andina (UYU)", lat: -20.4431, lng: -66.8542, alt: "3,665 m", group: "uyuni", opts: [3], desc: "Vuelo BoA 1h desde La Paz (OB 306 / OB 305). Usado en Opción 3." },
+      { id: "uyuni", name: "Uyuni Centro (Cristales de Sal)", lat: -20.4592, lng: -66.8205, alt: "3,670 m", group: "uyuni", opts: [1,2,3], desc: "Base logística del Salar, Terminal de Buses, Hotel Cristales de Sal (4.6★) y Restaurante Tika." },
+      { id: "colchani", name: "Colchani (Hotel Luna Salada)", lat: -20.3000, lng: -66.9333, alt: "3,653 m", group: "uyuni", opts: [1,2,3], desc: "Pueblo salinero a 25 km de Uyuni y ubicación del icónico Hotel Luna Salada (4.4★)." },
+      { id: "salar", name: "Salar de Uyuni (Sector Espejo)", lat: -20.4143, lng: -67.0901, alt: "3,656 m", group: "uyuni", opts: [1,2,3], desc: "Zona de espejo de agua en enero. ¡Atardecer y amanecer inolvidables! (Isla Incahuasi suele inundarse)." },
+      { id: "colorada", name: "Laguna Colorada (Reserva Eduardo Avaroa)", lat: -22.1986, lng: -67.7811, alt: "4,278 m", group: "uyuni", opts: [2], desc: "Clímax de la Opción 2 (3D/2N): aguas rojizas, flamencos andinos y acceso a Géiseres Sol de Mañana (4,900 m). Entrada REA 150 BOB." },
+      { id: "copa", name: "Copacabana (Lago Titicaca)", lat: -16.1614, lng: -69.0940, alt: "3,815 m", group: "titicaca", opts: [3], desc: "Opción 3: Hostal La Cúpula (4.6★), trucha fresca en La Orilla, Basílica y Cerro Calvario." },
+      { id: "isla", name: "Isla del Sol (Yumani Sur)", lat: -16.0357, lng: -69.1484, alt: "3,820 m", group: "titicaca", opts: [3], desc: "Lancha 1.5h desde Copacabana (70 BOB RT) + 20 BOB comunidad. Terrazas incas y vistas a la Cordillera Real." }
+    ];
+
+    const ROUTES = {
+      1: [
+        { coords: [[-16.5133, -68.1922], [-16.4958, -68.1333], [-16.5672, -68.0944]], color: "#0284c7", dash: null },
+        { coords: [[-16.4958, -68.1333], [-20.4592, -66.8205], [-20.3000, -66.9333], [-20.4143, -67.0901]], color: "#d97706", dash: null }
+      ],
+      2: [
+        { coords: [[-16.5133, -68.1922], [-16.4958, -68.1333], [-16.5672, -68.0944]], color: "#0284c7", dash: null },
+        { coords: [[-16.4958, -68.1333], [-20.4592, -66.8205], [-20.3000, -66.9333], [-20.4143, -67.0901], [-22.1986, -67.7811]], color: "#d97706", dash: null }
+      ],
+      3: [
+        { coords: [[-16.5133, -68.1922], [-20.4431, -66.8542]], color: "#0284c7", dash: "8, 8" },
+        { coords: [[-20.4431, -66.8542], [-20.3000, -66.9333], [-20.4143, -67.0901]], color: "#d97706", dash: null },
+        { coords: [[-16.4958, -68.1333], [-16.1614, -69.0940], [-16.0357, -69.1484]], color: "#4f46e5", dash: null }
+      ]
+    };
+
+    const AUDIT_ITEMS = [
+      {
+        title: "1. Veracidad de Vuelos, Fechas Cortas y Puerta Calama (CJC)",
+        status: "APROBADO",
+        color: "text-emerald-400 bg-emerald-500/15 border-emerald-400/30",
+        detail: "Verificado en Google Flights el 22 dic 2026: La Paz regresando el Lun 18 (COP 4.03M–4.06M) vence a ventanas de 5 días (COP 4.40M–5.51M), a Calama/Chile (COP 5.87M–6.22M sin equipaje + tour mínimo 4D/3N), a Cusco (COP 4.46M + 10h bus) y a Santa Cruz (COP 4.91M–5.61M)."
+      },
+      {
+        title: "2. Cambio de Régimen Cambiario en Bolivia (Jun 2026)",
+        status: "APROBADO",
+        color: "text-emerald-400 bg-emerald-500/15 border-emerald-400/30",
+        detail: "El BCB eliminó la paridad fija de 6.96 BOB/USD en junio 2026. Usamos la tasa real viva del 21 dic 2026 (11.74 BOB/USD; paralelo 11.81, brecha <1%), evitando el error de blogs desactualizados."
+      },
+      {
+        title: "3. Trampa de Enero: Isla Incahuasi & El Niño 2026-27",
+        status: "MITIGADO",
+        color: "text-amber-300 bg-amber-500/15 border-amber-400/30",
+        detail: "Isla Incahuasi suele inundarse y cerrarse en enero, y pronósticos de El Niño 2026-27 sugieren lluvias más irregulares. La Opción 1 combina atardecer + amanecer en sectores móviles de agua para maximizar el efecto espejo."
+      },
+      {
+        title: "4. Riesgo de Cancelaciones de BoA en Lluvias",
+        status: "MITIGADO",
+        color: "text-amber-300 bg-amber-500/15 border-amber-400/30",
+        detail: "Boliviana de Aviación (única aerolínea LPB↔UYU) sufre retrasos frecuentes en enero. Opción 1 y 2 eliminan ese riesgo usando bus cama asfaltado; Opción 3 vuela UYU→LPB el viernes dejando 48+ horas de colchón."
+      },
+      {
+        title: "5. Aclimatación y Llegada a 4,061 m a las 02:20 AM",
+        status: "MITIGADO",
+        color: "text-amber-300 bg-amber-500/15 border-amber-400/30",
+        detail: "Todos los itinerarios con AV 239 (aterrizaje 02:20 AM) incluyen la noche pagada en Casa Fusión (Sopocachi, 3,600 m, con oxígeno disponible) para descansar de inmediato."
+      },
+      {
+        title: "6. Habitaciones y Baños Privados + Calefacción",
+        status: "APROBADO",
+        color: "text-emerald-400 bg-emerald-500/15 border-emerald-400/30",
+        detail: "Todos los hospedajes seleccionados (Casa Fusión 4.4★, Cristales de Sal 4.6★, Luna Salada 4.4★, La Cúpula 4.6★) ofrecen habitación y baño privado reales. En Opción 2 se presupuestó el suplemento (+$35/p) para baño privado en Noche 2."
+      },
+      {
+        title: "7. Seguridad de Conexión Bus → Vuelo en Opción 2",
+        status: "ATENCIÓN",
+        color: "text-sky-300 bg-sky-500/15 border-sky-400/30",
+        detail: "En Opción 2 el bus nocturno llega a La Paz el Lun 18 a las 06:00 AM y el vuelo AV 104 sale a las 15:50 (9h50 de margen). Si prefieres cero riesgo de bloqueos viales, activa '1 Escala Rápida' para adelantar 1 día el tour."
+      },
+      {
+        title: "8. Transparencia de Precios y Enlaces Directos",
+        status: "APROBADO",
+        color: "text-emerald-400 bg-emerald-500/15 border-emerald-400/30",
+        detail: "Dentro de cada opción, la pestaña 'Costos y Links' incluye enlace directo verificado por proveedor (vuelos, buses, hoteles y tours) y distingue explícitamente el benchmark de BoA y el cálculo genérico de comidas."
+      }
+    ];
+
+    const CHECKLIST = [
+      { id: "c1", text: "Cédula colombiana vigente (Comunidad Andina) o pasaporte + tiquete de regreso impreso/digital." },
+      { id: "c2", text: "Vacuna contra la Fiebre Amarilla (aplicada ≥10 días antes, gratis en Colombia) con carné internacional." },
+      { id: "c3", text: "Efectivo en Bolivianos (BOB): mínimo 400–600 BOB por pareja para REA (150 BOB/p), Tiquina, Teleférico y baños." },
+      { id: "c4", text: "Ropa por capas: chaqueta cortavientos impermeable (lluvias de enero), térmico para 0 °C y medias extra para botas de goma." },
+      { id: "c5", text: "Gafas de sol UV400 y bloqueador SPF 50+ (el reflejo del Salar a 3,656 m quema rápido incluso nublado)." },
+      { id: "c6", text: "Equipaje inteligente: maleta de cabina ≤10 kg (incluida en Avianca Light). Si tomas BoA a Uyuni, recuerda carry-on estricto de 5–7 kg." },
+      { id: "c7", text: "Prevención de altura (soroche): hidratación constante, comidas livianas el Día 1, mate de coca o acetazolamida (consultar médico)." },
+      { id: "c8", text: "Reservar vuelos y hoteles 3–4 semanas antes (Hotel Rosario Titicaca exige prepago 30 días antes; enero es temporada alta en Uyuni)." }
+    ];
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    const state = {
+      view: "compare",          // "compare" | "detail"
+      detailTab: "itinerary",   // "itinerary" | "map" | "costs"
+      origin: "PEI",
+      tier: "cheap",
+      currency: "COP",
+      activeOpt: 1,
+      headerHidden: false,
+      mobileDrawerOpen: false,
+      auditOpen: false,
+      mapSatellite: false,
+      busUpgrade: false,
+      uyuniBudget: false,
+      checked: {}
+    };
+
+    try {
+      const saved = localStorage.getItem("bolivia_2027_checks");
+      if (saved) state.checked = JSON.parse(saved);
+    } catch (e) {}
+
+    // =========================================================================
+    // 3. FORMATTERS & COST BREAKDOWN BUILDER
+    // =========================================================================
+    function formatMoney(usdAmount) {
+      if (state.currency === "COP") {
+        const val = Math.round(usdAmount * FX.USD_COP);
+        return "COP " + val.toLocaleString("es-CO");
+      }
+      if (state.currency === "BOB") {
+        const val = Math.round(usdAmount * FX.USD_BOB);
+        return val.toLocaleString("es-CO") + " BOB";
+      }
+      return "$" + Math.round(usdAmount).toLocaleString("en-US") + " USD";
+    }
+
+    function getOptionTotals(opt) {
+      const flightObj = FLIGHTS[opt.id][state.origin][state.tier];
+      const flightUSD = flightObj.cop / FX.USD_COP;
+      let transportUSD = opt.baseCostsUSD.transport;
+      let lodgingUSD = opt.baseCostsUSD.lodging;
+      const toursUSD = opt.baseCostsUSD.tours;
+      const foodUSD = opt.baseCostsUSD.food;
+
+      if ((opt.num === 1 || opt.num === 2) && state.busUpgrade) transportUSD += 84.0;
+      if (opt.num === 3 && state.uyuniBudget) lodgingUSD -= 104.70;
+
+      const totalUSD = flightUSD + transportUSD + lodgingUSD + toursUSD + foodUSD;
+      return { flightObj, flightUSD, transportUSD, lodgingUSD, toursUSD, foodUSD, totalUSD };
+    }
+
+    function buildCostBreakdown(optNum) {
+      const opt = OPTIONS.find(o => o.num === optNum);
+      const t = getOptionTotals(opt);
+      const fl = t.flightObj;
+
+      const busName = state.busUpgrade ? "Todo Turismo (Bus Turístico 160°)" : "Trans Titicaca (Bus Cama 160°)";
+      const busUnit = state.busUpgrade ? 49 : 28;
+      const busTotal = busUnit * 4;
+
+      const categories = [];
+
+      categories.push({
+        name: "Vuelos Internacionales",
+        color: "#0284c7",
+        subtotalUSD: t.flightUSD,
+        items: [
+          {
+            title: `Vuelo Ida y Vuelta ${state.origin} ↔ La Paz (LPB)`,
+            provider: fl.airline,
+            detail: `2 adultos · ${opt.dates.split(" (")[0]} · ${fl.dur}`,
+            costUSD: t.flightUSD,
+            url: fl.url,
+            cta: "Ver tarifa exacta en Google Flights"
+          }
+        ]
+      });
+
+      if (optNum === 1 || optNum === 2) {
+        categories.push({
+          name: "Transporte Interno",
+          color: "#0ea5e9",
+          subtotalUSD: t.transportUSD,
+          items: [
+            {
+              title: "Bus Nocturno La Paz ↔ Uyuni (Ida y Vuelta)",
+              provider: `${busName} vía TicketsBolivia`,
+              detail: `2 adultos × 2 trayectos × $${busUnit} USD (incluye cena y cobijas)`,
+              costUSD: busTotal,
+              url: LINKS.bus_uyuni,
+              cta: "Cotizar en TicketsBolivia"
+            },
+            {
+              title: "Taxis Aeropuerto El Alto (LPB) ↔ La Paz + Locales",
+              provider: "Taxis Oficiales Aeropuerto El Alto & Ciudad",
+              detail: "2 traslados aeropuerto (80 BOB c/u) + tasas terminal (10 BOB) + taxis urbanos (~100 BOB)",
+              costUSD: (160 + 10 + 100) / FX.USD_BOB,
+              url: LINKS.taxi_lpb,
+              cta: "Ver tarifa oficial LPB"
+            },
+            {
+              title: "Circuito Panorámico Mi Teleférico",
+              provider: "Mi Teleférico La Paz",
+              detail: "2 adultos × 9 BOB (3 BOB primera línea + 2 BOB × 3 transbordos)",
+              costUSD: 18 / FX.USD_BOB,
+              url: LINKS.teleferico,
+              cta: "Ver tarifas oficiales"
+            }
+          ]
+        });
+      } else {
+        categories.push({
+          name: "Transporte Interno",
+          color: "#0ea5e9",
+          subtotalUSD: t.transportUSD,
+          items: [
+            {
+              title: "Vuelo Doméstico La Paz (LPB) ↔ Uyuni (UYU)",
+              provider: "Boliviana de Aviación (BoA) · OB 306 / OB 305",
+              detail: "2 adultos ida y vuelta (1h vuelo, 20kg bodega · benchmark ~$300/p RT)",
+              costUSD: 600.00,
+              url: LINKS.boa_lpb_uyu,
+              cta: "Consultar tarifas LPB–UYU"
+            },
+            {
+              title: "Bus Diurno La Paz ↔ Copacabana + Ferry Tiquina",
+              provider: "Vicuña Travel vía TicketsBolivia",
+              detail: "2 adultos × 2 trayectos × $7 USD + Ferry Estrecho de Tiquina (2 BOB × 4)",
+              costUSD: 28 + 8 / FX.USD_BOB,
+              url: LINKS.bus_copacabana,
+              cta: "Ver horarios en TicketsBolivia"
+            },
+            {
+              title: "Taxis Aeropuertos (LPB ×4, UYU ×2), Teleférico y Locales",
+              provider: "Taxis Oficiales & Mi Teleférico",
+              detail: "Traslados aeropuertos El Alto y Joya Andina + Mi Teleférico",
+              costUSD: 42.00,
+              url: LINKS.teleferico,
+              cta: "Ver tarifas Teleférico"
+            }
+          ]
+        });
+      }
+
+      if (optNum === 1) {
+        categories.push({
+          name: "Hospedaje Privado (1 Hab. + Baño Privado)",
+          color: "#6366f1",
+          subtotalUSD: t.lodgingUSD,
+          items: [
+            {
+              title: "La Paz · 2 Noches (Mié 13→14 y Dom 17→18 Ene)",
+              provider: "Casa Fusión Hotel Boutique (4.4★ · Sopocachi)",
+              detail: "Habitación doble privada + baño privado + desayuno ($65.70 + $70.20)",
+              costUSD: 65.70 + 70.20,
+              url: LINKS.hotel_casafusion,
+              cta: "Visitar Casa Fusión"
+            },
+            {
+              title: "Uyuni · 1 Noche (Vie 15→Sáb 16 Ene)",
+              provider: "Hotel Cristales de Sal (4.6★ · Centro Uyuni)",
+              detail: "Habitación doble privada + baño privado + calefactor eléctrico + desayuno",
+              costUSD: 116.00,
+              url: LINKS.hotel_cristales,
+              cta: "Ver Hotel en Google Maps"
+            }
+          ]
+        });
+      } else if (optNum === 2) {
+        categories.push({
+          name: "Hospedaje Privado (1 Hab. + Baño Privado)",
+          color: "#6366f1",
+          subtotalUSD: t.lodgingUSD,
+          items: [
+            {
+              title: "La Paz · 1 Noche de Aclimatación (Mié 13→Jue 14 Ene)",
+              provider: "Casa Fusión Hotel Boutique (4.4★ · Sopocachi)",
+              detail: "Habitación doble privada + baño privado + desayuno + oxígeno",
+              costUSD: 65.70,
+              url: LINKS.hotel_casafusion,
+              cta: "Visitar Casa Fusión"
+            },
+            {
+              title: "Ruta 3D/2N · 2 Noches (Hotel de Sal + Villamar/Huayllajara)",
+              provider: "Incluido en expedición Andes Salt (con suplemento privado)",
+              detail: "Noche 1 y Noche 2 con habitación y baño privado contabilizados en Tours",
+              costUSD: 0,
+              url: LINKS.tour_andes_3d,
+              cta: "Ver paquete 3D/2N"
+            }
+          ]
+        });
+      } else {
+        const uyuniHotel = state.uyuniBudget
+          ? {
+              title: "Uyuni · 1 Noche (Jue 14→Vie 15 Ene)",
+              provider: "Hotel Cristales de Sal (4.6★ · Centro Uyuni)",
+              detail: "Habitación doble privada + baño privado + calefactor eléctrico + desayuno",
+              costUSD: 116.00,
+              url: LINKS.hotel_cristales,
+              cta: "Ver Hotel en Google Maps"
+            }
+          : {
+              title: "Colchani · 1 Noche en Hotel de Sal (Jue 14→Vie 15 Ene)",
+              provider: "Hotel Luna Salada (4.4★ · Borde del Salar)",
+              detail: "Habitación doble privada + baño privado + calefacción + fogata + desayuno",
+              costUSD: 220.70,
+              url: LINKS.hotel_lunasalada,
+              cta: "Visitar Hotel Luna Salada"
+            };
+
+        categories.push({
+          name: "Hospedaje Privado (1 Hab. + Baño Privado)",
+          color: "#6366f1",
+          subtotalUSD: t.lodgingUSD,
+          items: [
+            {
+              title: "La Paz · 3 Noches (12→14 y 17→18 Ene)",
+              provider: "Casa Fusión Hotel Boutique (4.4★ · Sopocachi)",
+              detail: "Habitación doble privada + baño privado + desayuno ($65.70 × 2 + $70.20)",
+              costUSD: 65.70 * 2 + 70.20,
+              url: LINKS.hotel_casafusion,
+              cta: "Visitar Casa Fusión"
+            },
+            uyuniHotel,
+            {
+              title: "La Paz · 1 Noche (Vie 15→Sáb 16 Ene)",
+              provider: "Hotel Rosario La Paz (4.3★ · Centro Histórico)",
+              detail: "Habitación doble privada + baño privado + desayuno (cerca terminal Copacabana)",
+              costUSD: 88.20,
+              url: LINKS.hotel_rosario,
+              cta: "Visitar Hotel Rosario"
+            },
+            {
+              title: "Copacabana (Titicaca) · 1 Noche (Sáb 16→Dom 17 Ene)",
+              provider: "Hostal La Cúpula (4.6★ · Vista al Lago)",
+              detail: "Habitación Doble Superior privada + baño privado + desayuno incluido",
+              costUSD: 55.40,
+              url: LINKS.hotel_lacupula,
+              cta: "Visitar Hostal La Cúpula"
+            }
+          ]
+        });
+      }
+
+      if (optNum === 1) {
+        categories.push({
+          name: "Tours y Entradas",
+          color: "#d97706",
+          subtotalUSD: t.toursUSD,
+          items: [
+            {
+              title: "Full Day Salar de Uyuni + Atardecer Efecto Espejo",
+              provider: "Andes Salt Expeditions",
+              detail: "2 adultos × $80 USD (4×4, guía, almuerzo en el Salar y botas de agua)",
+              costUSD: 160.00,
+              url: LINKS.tour_andes_fd,
+              cta: "Visitar Andes Salt"
+            },
+            {
+              title: "Tour Amanecer y Observación de Estrellas (03:30–07:30)",
+              provider: "Nomadex Bolivia",
+              detail: "2 adultos × $55 USD compartido (4×4, espejo al alba y Vía Láctea)",
+              costUSD: 110.00,
+              url: LINKS.tour_nomadex,
+              cta: "Ver tour en Nomadex"
+            },
+            {
+              title: "Cholitas Wrestling en El Alto (Domingo 17:00)",
+              provider: "Multifuncional de la Ceja (Taquilla)",
+              detail: "2 adultos × 80 BOB entrada directa en puerta",
+              costUSD: 160 / FX.USD_BOB,
+              url: LINKS.tour_cholitas,
+              cta: "Ver horarios y sede"
+            },
+            {
+              title: "Entrada Valle de la Luna (Zona Sur, La Paz)",
+              provider: "Parque Geológico Valle de la Luna",
+              detail: "2 adultos × 30 BOB (efectivo en taquilla)",
+              costUSD: 60 / FX.USD_BOB,
+              url: LINKS.tour_valle,
+              cta: "Ver información oficial"
+            }
+          ]
+        });
+      } else if (optNum === 2) {
+        categories.push({
+          name: "Tours y Entradas",
+          color: "#d97706",
+          subtotalUSD: t.toursUSD,
+          items: [
+            {
+              title: "Expedición 3D/2N Salar de Uyuni + Lagunas Altiplánicas",
+              provider: "Andes Salt Expeditions",
+              detail: "2 adultos × $250 USD (4×4, 2 noches, comidas, vino, O₂) + $70 upgrade baño privado N2",
+              costUSD: 570.00,
+              url: LINKS.tour_andes_3d,
+              cta: "Ver expedición 3D/2N"
+            },
+            {
+              title: "Entradas en Efectivo Reserva Eduardo Avaroa & Ruta",
+              provider: "SERNAP / Reserva Eduardo Avaroa (Pago local BOB)",
+              detail: "REA (150 BOB/p) + Termas Polques (30 BOB/p) + Incahuasi si seca (30 BOB/p) + baños (60 BOB)",
+              costUSD: 480 / FX.USD_BOB,
+              url: LINKS.tour_rea,
+              cta: "Ver desglose de tasas"
+            },
+            {
+              title: "Entrada Valle de la Luna (La Paz)",
+              provider: "Parque Geológico Valle de la Luna",
+              detail: "2 adultos × 30 BOB",
+              costUSD: 60 / FX.USD_BOB,
+              url: LINKS.tour_valle,
+              cta: "Ver información oficial"
+            }
+          ]
+        });
+      } else {
+        categories.push({
+          name: "Tours y Entradas",
+          color: "#d97706",
+          subtotalUSD: t.toursUSD,
+          items: [
+            {
+              title: "Full Day Salar de Uyuni + Atardecer Efecto Espejo",
+              provider: "Andes Salt Expeditions",
+              detail: "2 adultos × $80 USD (4×4, guía, almuerzo y botas de agua)",
+              costUSD: 160.00,
+              url: LINKS.tour_andes_fd,
+              cta: "Visitar Andes Salt"
+            },
+            {
+              title: "Lancha Isla del Sol (Yumani) + Tasas Copacabana",
+              provider: "Cooperativa de Lanchas Copacabana / Comunidad Yumani",
+              detail: "Lancha RT (70 BOB/p) + Tasa Isla del Sol (20 BOB/p) + Cerro Calvario (10 BOB/p)",
+              costUSD: 200 / FX.USD_BOB,
+              url: LINKS.tour_isladelsol,
+              cta: "Ver guía y horarios"
+            },
+            {
+              title: "Entrada Valle de la Luna (La Paz)",
+              provider: "Parque Geológico Valle de la Luna",
+              detail: "2 adultos × 30 BOB",
+              costUSD: 60 / FX.USD_BOB,
+              url: LINKS.tour_valle,
+              cta: "Ver información oficial"
+            }
+          ]
+        });
+      }
+
+      const foodDetails = {
+        1: "Estimado genérico para 2 adultos: ~$37.50 USD/día × 4 días en Bolivia (descontando desayunos incluidos en hoteles, 1 almuerzo del tour y 2 cenas en bus).",
+        2: "Estimado genérico para 2 adultos: ~$36.70 USD/día × 3 días fuera de la expedición (el tour 3D/2N incluye desayunos, almuerzos y cenas de Vie a Dom).",
+        3: "Estimado genérico para 2 adultos: ~$35.00 USD/día × 5 días completos en Bolivia (descontando 6 desayunos incluidos en hoteles y 1 almuerzo del tour)."
+      };
+
+      categories.push({
+        name: "Alimentación (Cálculo Genérico)",
+        color: "#10b981",
+        subtotalUSD: t.foodUSD,
+        items: [
+          {
+            title: "Presupuesto de comidas, bebidas y snacks (2 adultos)",
+            provider: "Estimado libre · Sin proveedor fijo",
+            detail: foodDetails[optNum],
+            costUSD: t.foodUSD,
+            url: null,
+            cta: null
+          }
+        ]
+      });
+
+      return { opt, totals: t, categories };
+    }
+
+    // =========================================================================
+    // 4. HEADER HIDE / SHOW (ZERO BLANK WHITE GAP)
+    // =========================================================================
+    function syncHeaderLayout() {
+      const header = document.getElementById("top-header");
+      const showBtn = document.getElementById("btn-show-header");
+      const shell = document.getElementById("app-shell");
+      const drawer = document.getElementById("mobile-controls-panel");
+
+      if (state.headerHidden) {
+        header.style.display = "none";
+        showBtn.style.display = "inline-flex";
+        shell.style.paddingTop = "0px";
+        state.mobileDrawerOpen = false;
+        drawer.style.display = "none";
+      } else {
+        header.style.display = "block";
+        showBtn.style.display = "none";
+        drawer.style.display = state.mobileDrawerOpen ? "block" : "none";
+        requestAnimationFrame(() => {
+          shell.style.paddingTop = header.offsetHeight + "px";
+        });
+      }
+    }
+
+    window.addEventListener("resize", () => {
+      if (!state.headerHidden) {
+        const header = document.getElementById("top-header");
+        document.getElementById("app-shell").style.paddingTop = header.offsetHeight + "px";
+      }
+    });
+
+    // =========================================================================
+    // 5. VIEW & SUB-TAB NAVIGATION
+    // =========================================================================
+    function openDetailView(optNum, initialTab) {
+      state.activeOpt = optNum || state.activeOpt;
+      state.view = "detail";
+      if (initialTab) state.detailTab = initialTab;
+      renderAll();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function openCompareView() {
+      state.view = "compare";
+      renderAll();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function setDetailTab(tab) {
+      state.detailTab = tab;
+      renderDetailTabs();
+      if (tab === "map") {
+        setTimeout(() => {
+          if (!map) initMap();
+          if (map) {
+            map.invalidateSize();
+            renderMapMarkers();
+          }
+        }, 120);
+      }
+    }
+
+    // =========================================================================
+    // 6. RENDERING FUNCTIONS
+    // =========================================================================
+    let costChart = null;
+    let map = null;
+    let tileLayer = null;
+    let mapMarkersLayer = null;
+    let markerIndex = {};
+
+    function updateToggleStyles() {
+      const setBtn = (id, active) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.className = active
+          ? "px-2.5 py-1.5 text-xs font-semibold rounded-md transition bg-white text-slate-900 shadow-sm"
+          : "px-2.5 py-1.5 text-xs font-semibold rounded-md transition text-slate-600 hover:text-slate-900";
+      };
+      const setMobBtn = (id, active) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.className = active
+          ? "py-1.5 text-xs font-bold rounded-md transition bg-sky-600 text-white shadow-sm"
+          : "py-1.5 text-xs font-semibold rounded-md transition text-slate-600";
+      };
+
+      setBtn("btn-origin-PEI", state.origin === "PEI");
+      setBtn("btn-origin-CLO", state.origin === "CLO");
+      setBtn("btn-tier-cheap", state.tier === "cheap");
+      setBtn("btn-tier-fast", state.tier === "fast");
+      setBtn("btn-curr-COP", state.currency === "COP");
+      setBtn("btn-curr-USD", state.currency === "USD");
+      setBtn("btn-curr-BOB", state.currency === "BOB");
+
+      setMobBtn("m-origin-PEI", state.origin === "PEI");
+      setMobBtn("m-origin-CLO", state.origin === "CLO");
+      setMobBtn("m-tier-cheap", state.tier === "cheap");
+      setMobBtn("m-tier-fast", state.tier === "fast");
+      setMobBtn("m-curr-COP", state.currency === "COP");
+      setMobBtn("m-curr-USD", state.currency === "USD");
+      setMobBtn("m-curr-BOB", state.currency === "BOB");
+
+      const summaryTxt = `${state.origin} · ${state.currency}`;
+      document.getElementById("mobile-pill-summary").textContent = summaryTxt;
+      document.getElementById("float-pill-label").textContent = summaryTxt;
+
+      document.getElementById("toggle-bus-upgrade").checked = state.busUpgrade;
+      document.getElementById("toggle-uyuni-budget").checked = state.uyuniBudget;
+
+      [1, 2, 3].forEach(n => {
+        const btn = document.getElementById("detail-switch-" + n);
+        if (btn) {
+          btn.className = state.activeOpt === n
+            ? "px-3 py-1.5 rounded-lg text-xs font-bold transition bg-sky-600 text-white shadow-sm"
+            : "px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:bg-slate-100";
+        }
+      });
+    }
+
+    function renderHeroKPI() {
+      const bestFlightCOP = Math.min(
+        FLIGHTS.opt1[state.origin][state.tier].cop,
+        FLIGHTS.opt2[state.origin][state.tier].cop
+      );
+      document.getElementById("hero-best-flight").textContent = formatMoney(bestFlightCOP / FX.USD_COP);
+    }
+
+    function renderCards() {
+      const container = document.getElementById("cards-container");
+      container.innerHTML = OPTIONS.map(opt => {
+        const t = getOptionTotals(opt);
+        return `
+          <article class="bg-white rounded-2xl border border-slate-200 hover:border-sky-400 shadow-sm hover:shadow-md overflow-hidden flex flex-col transition">
+            <div class="relative h-44 ${opt.fallbackClass}">
+              <img src="${opt.img}" alt="${opt.title}" class="w-full h-full object-cover" onerror="this.style.display='none'" />
+              <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-900/20 to-transparent"></div>
+              <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[11px] font-bold border ${opt.badgeColor}">${opt.badge}</span>
+              <div class="absolute bottom-3 left-4 right-4 text-white">
+                <h3 class="text-lg font-extrabold leading-snug">${opt.title}</h3>
+                <p class="text-xs text-slate-200">${opt.dates}</p>
+              </div>
+            </div>
+            <div class="p-5 flex-1 flex flex-col justify-between space-y-4">
+              <div>
+                <p class="text-xs font-semibold text-sky-700 mb-3">${opt.subtitle}</p>
+                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-baseline justify-between gap-2">
+                  <div>
+                    <div class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">Total 2 Adultos</div>
+                    <div class="text-xl font-extrabold text-slate-900">${formatMoney(t.totalUSD)}</div>
+                  </div>
+                  <div class="text-right">
+                    <div class="text-[11px] text-slate-500">Por persona</div>
+                    <div class="text-sm font-bold text-sky-700">${formatMoney(t.totalUSD / 2)}</div>
+                  </div>
+                </div>
+
+                <div class="mt-3 space-y-1.5 text-xs text-slate-600">
+                  <div class="flex items-center gap-2"><i data-lucide="plane" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i><span><strong>Vuelos (${state.origin}):</strong> ${formatMoney(t.flightUSD)}</span></div>
+                  <div class="flex items-center gap-2"><i data-lucide="bus" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i><span>${opt.transportLabel}</span></div>
+                  <div class="flex items-center gap-2"><i data-lucide="bed" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i><span>${opt.lodgingSummary}</span></div>
+                </div>
+
+                <ul class="mt-3.5 space-y-1.5 text-xs text-slate-700">
+                  ${opt.highlights.map(h => `<li class="flex items-start gap-1.5"><span class="text-emerald-600 font-bold">✓</span><span>${h}</span></li>`).join("")}
+                </ul>
+                <p class="mt-3 text-[11px] text-amber-800 bg-amber-50 border border-amber-100 rounded-lg p-2">
+                  <strong>Trade-off:</strong> ${opt.tradeoff}
+                </p>
+              </div>
+
+              <button type="button" data-open-detail="${opt.num}" class="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-xs sm:text-sm font-bold bg-sky-600 hover:bg-sky-700 text-white shadow-sm transition">
+                <span>Ver detalle completo (Itinerario, Mapa y Costos)</span>
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      container.querySelectorAll("[data-open-detail]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const n = Number(btn.getAttribute("data-open-detail"));
+          openDetailView(n, "itinerary");
+        });
+      });
+    }
+
+    function renderChart() {
+      const ctx = document.getElementById("costChart");
+      if (!ctx) return;
+      const conv = state.currency === "COP" ? FX.USD_COP : (state.currency === "BOB" ? FX.USD_BOB : 1);
+      const totals = OPTIONS.map(o => getOptionTotals(o));
+
+      const data = {
+        labels: ["Opción 1: Espejo", "Opción 2: Lagunas 3D", "Opción 3: Aéreo + Titicaca"],
+        datasets: [
+          { label: "Vuelos Internacionales", data: totals.map(t => Math.round(t.flightUSD * conv)), backgroundColor: "#0284c7" },
+          { label: "Transporte Interno", data: totals.map(t => Math.round(t.transportUSD * conv)), backgroundColor: "#0ea5e9" },
+          { label: "Hospedaje Privado", data: totals.map(t => Math.round(t.lodgingUSD * conv)), backgroundColor: "#6366f1" },
+          { label: "Tours y Entradas", data: totals.map(t => Math.round(t.toursUSD * conv)), backgroundColor: "#d97706" },
+          { label: "Alimentación", data: totals.map(t => Math.round(t.foodUSD * conv)), backgroundColor: "#10b981" }
+        ]
+      };
+
+      if (costChart) costChart.destroy();
+      costChart = new Chart(ctx, {
+        type: "bar",
+        data,
+        options: {
+          indexAxis: "y",
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } },
+            tooltip: {
+              callbacks: {
+                label: (c) => ` ${c.dataset.label}: ${state.currency === "USD" ? "$" : ""}${c.parsed.x.toLocaleString("es-CO")} ${state.currency}`
+              }
+            }
+          },
+          scales: {
+            x: {
+              stacked: true,
+              ticks: {
+                font: { size: 11 },
+                callback: (val) => state.currency === "COP" ? (val / 1000000).toFixed(1) + "M" : val.toLocaleString("es-CO")
+              }
+            },
+            y: { stacked: true, ticks: { font: { size: 11, weight: "600" } } }
+          }
+        }
+      });
+    }
+
+    function renderDetailView() {
+      const opt = OPTIONS.find(o => o.num === state.activeOpt);
+      const t = getOptionTotals(opt);
+
+      // 1. Unified Hero Banner
+      document.getElementById("detail-hero-card").innerHTML = `
+        <div class="relative h-36 sm:h-44 ${opt.fallbackClass}">
+          <img src="${opt.img}" alt="${opt.title}" class="w-full h-full object-cover" onerror="this.style.display='none'" />
+          <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-900/45 to-transparent"></div>
+          <div class="absolute top-3 left-4 right-4 flex items-center justify-between gap-2">
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold border ${opt.badgeColor}">${opt.badge}</span>
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-900/80 text-white border border-white/15">
+              ${state.origin} · ${state.tier === "cheap" ? "Más Barato" : "1 Escala"} · ${state.currency}
+            </span>
+          </div>
+          <div class="absolute bottom-3 left-4 right-4 text-white">
+            <h2 class="text-xl sm:text-2xl font-extrabold leading-tight">${opt.title}</h2>
+            <p class="text-xs sm:text-sm text-slate-200">${opt.subtitle} · ${opt.dates}</p>
+          </div>
+        </div>
+        <div class="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 bg-white">
+          <div class="flex flex-wrap items-center gap-4">
+            <div>
+              <div class="text-[10px] uppercase tracking-wider text-slate-500 font-bold">Total 2 Adultos</div>
+              <div class="text-2xl font-extrabold text-sky-700">${formatMoney(t.totalUSD)}</div>
+            </div>
+            <div class="h-9 w-px bg-slate-200"></div>
+            <div>
+              <div class="text-[10px] uppercase tracking-wider text-slate-500 font-bold">Por Persona</div>
+              <div class="text-base font-bold text-slate-900">${formatMoney(t.totalUSD / 2)}</div>
+            </div>
+          </div>
+          <button id="btn-detail-share" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition shadow-sm">
+            <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+            <span>Copiar esta propuesta</span>
+          </button>
+        </div>
+      `;
+      document.getElementById("btn-detail-share").addEventListener("click", () => copySummary(opt.num));
+
+      // 2. Flight summary box inside Itinerary tab
+      document.getElementById("detail-flight-box").innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <i data-lucide="plane" class="w-4 h-4 text-sky-600"></i>
+            <h3 class="text-sm font-extrabold text-slate-900">Vuelos Internacionales (${state.origin} ↔ La Paz)</h3>
+          </div>
+          <a href="${t.flightObj.url}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-bold transition">
+            <span>Ver tarifa (${formatMoney(t.flightUSD)}) en Google Flights</span>
+            <i data-lucide="external-link" class="w-3 h-3"></i>
+          </a>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+            <div class="font-bold text-sky-800 uppercase tracking-wider text-[10px] mb-1">Ida (${state.origin} → LPB)</div>
+            <div class="text-slate-800 font-medium leading-relaxed">${t.flightObj.out}</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+            <div class="font-bold text-sky-800 uppercase tracking-wider text-[10px] mb-1">Regreso (LPB → ${state.origin})</div>
+            <div class="text-slate-800 font-medium leading-relaxed">${t.flightObj.ret}</div>
+          </div>
+        </div>
+        <div class="mt-2.5 text-[11px] text-slate-500">
+          <strong>Aerolínea:</strong> ${t.flightObj.airline} · <strong>Duración:</strong> ${t.flightObj.dur}
+        </div>
+      `;
+
+      // 3. Day-by-Day Timeline
+      const typeColors = {
+        Vuelo: "bg-sky-100 text-sky-800",
+        Bus: "bg-orange-100 text-orange-800",
+        Hotel: "bg-indigo-100 text-indigo-800",
+        Tour: "bg-amber-100 text-amber-800",
+        Comida: "bg-emerald-100 text-emerald-800",
+        Transporte: "bg-slate-100 text-slate-700"
+      };
+
+      document.getElementById("timeline-container").innerHTML = opt.days.map(d => `
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+          <div class="px-4 sm:px-5 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center gap-2.5">
+            <span class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-bold">${d.day}</span>
+            <h4 class="text-sm sm:text-base font-bold text-slate-900">${d.title}</h4>
+          </div>
+          <div class="divide-y divide-slate-100">
+            ${d.items.map(it => `
+              <div class="px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 hover:bg-slate-50/70 transition">
+                <div class="flex flex-col sm:flex-row sm:items-start gap-1.5 sm:gap-3">
+                  <div class="sm:w-24 shrink-0 text-xs font-bold text-slate-500 sm:pt-0.5">${it.time}</div>
+                  <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="px-2 py-0.5 rounded text-[11px] font-bold ${typeColors[it.type] || 'bg-slate-100 text-slate-700'}">${it.type}</span>
+                      <span class="text-sm font-bold text-slate-900">${it.title}</span>
+                    </div>
+                    <p class="text-xs text-slate-600 mt-1 leading-relaxed">${it.desc}</p>
+                  </div>
+                </div>
+                <div class="sm:text-right shrink-0">
+                  ${it.costUSD > 0
+                    ? `<span class="inline-block text-xs font-bold text-slate-800 bg-slate-100 px-2.5 py-1 rounded-lg">${formatMoney(it.costUSD)}</span>`
+                    : `<span class="inline-block text-[11px] font-medium text-slate-400">${it.note || "Incluido"}</span>`}
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `).join("");
+
+      // 4. Lodging & Dining
+      document.getElementById("lodging-list").innerHTML = opt.lodging.map(h => `
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <a href="${h.url}" target="_blank" rel="noopener noreferrer" class="text-sm font-bold text-slate-900 hover:text-sky-700 inline-flex items-center gap-1">
+                <span>${h.name}</span>
+                <i data-lucide="external-link" class="w-3 h-3 text-sky-600"></i>
+              </a>
+              <p class="text-xs text-slate-500">${h.city} · ${h.address}</p>
+            </div>
+            <span class="shrink-0 px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-xs font-bold">${h.rating}</span>
+          </div>
+          <div class="flex items-center justify-between text-xs font-semibold text-sky-800 pt-1">
+            <span>${h.nights}</span>
+            <span>${h.rateUSD > 0 ? formatMoney(h.rateUSD) + " / noche" : h.rateNote}</span>
+          </div>
+          <p class="text-xs text-slate-700 leading-relaxed">${h.perks}</p>
+          <p class="text-[11px] text-amber-800 bg-amber-50 border border-amber-100 rounded-lg px-2.5 py-1.5"><strong>Nota práctica:</strong> ${h.caveat}</p>
+        </div>
+      `).join("");
+
+      document.getElementById("dining-list").innerHTML = opt.dining.map(r => `
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-start justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <h4 class="text-sm font-bold text-slate-900">${r.name}</h4>
+              <span class="text-[11px] font-semibold text-slate-500">· ${r.city}</span>
+            </div>
+            <p class="text-xs text-slate-600 mt-1">${r.desc}</p>
+          </div>
+          <span class="shrink-0 text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg">${r.priceBOB}</span>
+        </div>
+      `).join("");
+
+      // 5. Costs & Links Tab
+      renderDetailCosts(opt.num);
+
+      // 6. Map label & Stops list
+      document.getElementById("map-option-label").textContent = `Ruta geográfica: ${opt.title}`;
+      renderMapStopsList(opt.num);
+      if (state.detailTab === "map" && map) {
+        renderMapMarkers();
+      }
+    }
+
+    function renderDetailCosts(optNum) {
+      const { totals, categories } = buildCostBreakdown(optNum);
+
+      // Context-specific upgrade toggle inside Costs tab
+      const upgBar = document.getElementById("detail-costs-upgrade-bar");
+      if (optNum === 1 || optNum === 2) {
+        upgBar.innerHTML = `
+          <label class="inline-flex items-center gap-2.5 cursor-pointer select-none text-xs sm:text-sm">
+            <input id="detail-toggle-bus" type="checkbox" ${state.busUpgrade ? "checked" : ""} class="rounded border-slate-300 text-sky-600 focus:ring-sky-500" />
+            <span class="font-semibold text-slate-800">Cambiar a bus turístico Todo Turismo (+$84 USD / 2 pax RT)</span>
+          </label>
+          <span class="text-xs text-slate-500">Todos los links abren el proveedor o búsqueda verificada</span>
+        `;
+        document.getElementById("detail-toggle-bus").addEventListener("change", (e) => {
+          state.busUpgrade = e.target.checked;
+          renderAll();
+        });
+      } else {
+        upgBar.innerHTML = `
+          <label class="inline-flex items-center gap-2.5 cursor-pointer select-none text-xs sm:text-sm">
+            <input id="detail-toggle-uyuni" type="checkbox" ${state.uyuniBudget ? "checked" : ""} class="rounded border-slate-300 text-sky-600 focus:ring-sky-500" />
+            <span class="font-semibold text-slate-800">Cambiar Luna Salada por Hotel Cristales de Sal (-$105 USD)</span>
+          </label>
+          <span class="text-xs text-slate-500">Todos los links abren el proveedor o búsqueda verificada</span>
+        `;
+        document.getElementById("detail-toggle-uyuni").addEventListener("change", (e) => {
+          state.uyuniBudget = e.target.checked;
+          renderAll();
+        });
+      }
+
+      const proportionBar = `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-2.5">
+          <div class="flex items-center justify-between text-xs font-bold text-slate-700">
+            <span>Distribución del Presupuesto</span>
+            <span class="text-sky-700">${formatMoney(totals.totalUSD)} (2 adultos)</span>
+          </div>
+          <div class="w-full h-3.5 rounded-full overflow-hidden flex bg-slate-100">
+            ${categories.map(c => {
+              const pct = totals.totalUSD > 0 ? (c.subtotalUSD / totals.totalUSD) * 100 : 0;
+              return `<div style="width:${pct.toFixed(1)}%;background:${c.color}" title="${c.name}: ${pct.toFixed(0)}%"></div>`;
+            }).join("")}
+          </div>
+          <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
+            ${categories.map(c => {
+              const pct = totals.totalUSD > 0 ? Math.round((c.subtotalUSD / totals.totalUSD) * 100) : 0;
+              return `<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${c.color}"></span>${c.name.split(" (")[0]} <strong>${pct}%</strong></span>`;
+            }).join("")}
+          </div>
+        </div>
+      `;
+
+      const sectionsHTML = categories.map(cat => `
+        <div class="rounded-2xl border border-slate-200 overflow-hidden bg-white shadow-sm">
+          <div class="px-4 sm:px-5 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${cat.color}"></span>
+              <h4 class="text-xs sm:text-sm font-extrabold text-slate-900">${cat.name}</h4>
+            </div>
+            <span class="text-xs sm:text-sm font-extrabold text-slate-900">${formatMoney(cat.subtotalUSD)}</span>
+          </div>
+          <div class="divide-y divide-slate-100">
+            ${cat.items.map(item => `
+              <div class="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="space-y-1 min-w-0">
+                  <div class="text-xs sm:text-sm font-bold text-slate-900">${item.title}</div>
+                  <div class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-sky-800 bg-sky-50 px-2 py-0.5 rounded-md border border-sky-100">
+                    <i data-lucide="building-2" class="w-3 h-3 shrink-0"></i>
+                    <span>${item.provider}</span>
+                  </div>
+                  <p class="text-xs text-slate-600 leading-relaxed">${item.detail}</p>
+                </div>
+                <div class="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+                  <div class="text-sm sm:text-base font-extrabold text-slate-900">
+                    ${item.costUSD > 0 ? formatMoney(item.costUSD) : '<span class="text-xs font-semibold text-emerald-700">Incluido</span>'}
+                  </div>
+                  ${item.url ? `
+                    <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-sky-600 text-white text-xs font-bold transition">
+                      <span>${item.cta}</span>
+                      <i data-lucide="external-link" class="w-3 h-3"></i>
+                    </a>
+                  ` : `<span class="text-[11px] font-medium text-slate-400">Estimado libre</span>`}
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `).join("");
+
+      document.getElementById("detail-costs-body").innerHTML = proportionBar + sectionsHTML;
+    }
+
+    function renderDetailTabs() {
+      const tabs = ["itinerary", "map", "costs"];
+      tabs.forEach(t => {
+        const btn = document.getElementById("subtab-btn-" + t);
+        const panel = document.getElementById("panel-" + t);
+        const active = state.detailTab === t;
+        btn.className = active
+          ? "flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition bg-sky-600 text-white shadow-sm"
+          : "flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:bg-slate-100";
+        panel.style.display = active ? "block" : "none";
+      });
+    }
+
+    function renderAudit() {
+      document.getElementById("audit-grid").innerHTML = AUDIT_ITEMS.map(a => `
+        <div class="p-4 rounded-xl bg-slate-800/80 border border-slate-700/80 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-white">${a.title}</h3>
+            <span class="shrink-0 px-2 py-0.5 rounded text-[10px] font-extrabold border ${a.color}">${a.status}</span>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed">${a.detail}</p>
+        </div>
+      `).join("");
+    }
+
+    function renderChecklist() {
+      const container = document.getElementById("checklist-items");
+      container.innerHTML = CHECKLIST.map(item => {
+        const isChecked = !!state.checked[item.id];
+        return `
+          <label class="flex items-start gap-3 p-3.5 rounded-xl border cursor-pointer transition ${isChecked ? 'bg-emerald-50/70 border-emerald-200' : 'bg-slate-50 border-slate-200 hover:bg-slate-100/70'}">
+            <input type="checkbox" data-check-id="${item.id}" ${isChecked ? 'checked' : ''} class="mt-0.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+            <span class="text-xs leading-relaxed ${isChecked ? 'line-through text-slate-400' : 'text-slate-700 font-medium'}">${item.text}</span>
+          </label>
+        `;
+      }).join("");
+
+      const done = CHECKLIST.filter(i => state.checked[i.id]).length;
+      document.getElementById("checklist-bar").style.width = `${Math.round((done / CHECKLIST.length) * 100)}%`;
+      document.getElementById("checklist-pct").textContent = `${done}/${CHECKLIST.length}`;
+
+      container.querySelectorAll("[data-check-id]").forEach(cb => {
+        cb.addEventListener("change", () => {
+          const id = cb.getAttribute("data-check-id");
+          state.checked[id] = cb.checked;
+          try { localStorage.setItem("bolivia_2027_checks", JSON.stringify(state.checked)); } catch (e) {}
+          renderChecklist();
+        });
+      });
+    }
+
+    // =========================================================================
+    // 7. INTERACTIVE LEAFLET MAP (ARCGIS KEYLESS TILES, SCOPED TO ACTIVE OPTION)
+    // =========================================================================
+    function initMap() {
+      if (map) return;
+      map = L.map("bolivia-map", { scrollWheelZoom: false }).setView([-18.6, -67.8], 6);
+      setMapTiles();
+      mapMarkersLayer = L.layerGroup().addTo(map);
+    }
+
+    function setMapTiles() {
+      if (!map) return;
+      if (tileLayer) map.removeLayer(tileLayer);
+      const url = state.mapSatellite
+        ? "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+        : "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}";
+      tileLayer = L.tileLayer(url, { attribution: "Tiles &copy; Esri ArcGIS", maxZoom: 17 }).addTo(map);
+      document.getElementById("map-style-label").textContent = state.mapSatellite ? "Mapa Callejero" : "Vista Satélite";
+    }
+
+    function renderMapMarkers() {
+      if (!map || !mapMarkersLayer) return;
+      mapMarkersLayer.clearLayers();
+      markerIndex = {};
+
+      const groupColor = { lapaz: "#0284c7", uyuni: "#d97706", titicaca: "#4f46e5" };
+      const activeLocs = LOCATIONS.filter(l => l.opts.includes(state.activeOpt));
+      const bounds = [];
+
+      activeLocs.forEach((loc, idx) => {
+        bounds.push([loc.lat, loc.lng]);
+        const icon = L.divIcon({
+          className: "",
+          html: `<div class="custom-pin" style="background:${groupColor[loc.group]}">${idx + 1}</div>`,
+          iconSize: [28, 28],
+          iconAnchor: [14, 14]
+        });
+        const marker = L.marker([loc.lat, loc.lng], { icon })
+          .bindPopup(`
+            <div style="min-width:200px">
+              <div style="font-weight:800;font-size:13px;color:#0f172a">${loc.name}</div>
+              <div style="font-size:11px;font-weight:600;color:#0284c7;margin:2px 0">Altitud: ${loc.alt} · GPS: ${loc.lat.toFixed(4)}, ${loc.lng.toFixed(4)}</div>
+              <div style="font-size:12px;color:#334155;margin-top:4px;line-height:1.4">${loc.desc}</div>
+            </div>
+          `)
+          .addTo(mapMarkersLayer);
+        markerIndex[loc.id] = marker;
+      });
+
+      (ROUTES[state.activeOpt] || []).forEach(r => {
+        L.polyline(r.coords, {
+          color: r.color,
+          weight: 3,
+          opacity: 0.85,
+          dashArray: r.dash
+        }).addTo(mapMarkersLayer);
+      });
+
+      if (bounds.length > 0) {
+        map.fitBounds(bounds, { padding: [45, 45] });
+      }
+    }
+
+    function renderMapStopsList(optNum) {
+      const groupBg = { lapaz: "bg-sky-600", uyuni: "bg-amber-600", titicaca: "bg-indigo-600" };
+      const activeLocs = LOCATIONS.filter(l => l.opts.includes(optNum));
+      const container = document.getElementById("map-stops-list");
+      container.innerHTML = activeLocs.map((loc, idx) => `
+        <button type="button" data-focus-loc="${loc.id}" class="text-left p-3 rounded-xl bg-slate-50 hover:bg-sky-50 border border-slate-200 hover:border-sky-300 flex items-start gap-2.5 transition">
+          <span class="w-6 h-6 rounded-full ${groupBg[loc.group]} text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-slate-900 truncate">${loc.name}</div>
+            <div class="text-[11px] font-semibold text-sky-700">${loc.alt}</div>
+          </div>
+        </button>
+      `).join("");
+
+      container.querySelectorAll("[data-focus-loc]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = btn.getAttribute("data-focus-loc");
+          const loc = LOCATIONS.find(l => l.id === id);
+          if (loc && map && markerIndex[id]) {
+            map.setView([loc.lat, loc.lng], 11, { animate: true });
+            markerIndex[id].openPopup();
+          }
+        });
+      });
+    }
+
+    // =========================================================================
+    // 8. SHARE / COPY SUMMARY
+    // =========================================================================
+    function copySummary(optNumOverride) {
+      const opt = OPTIONS.find(o => o.num === (optNumOverride || state.activeOpt));
+      const t = getOptionTotals(opt);
+      const text = [
+        `✈️ VIAJE A BOLIVIA Y SALAR DE UYUNI (2 Adultos · Ene 2027)`,
+        `📌 ${opt.title} (${opt.dates})`,
+        `🛫 Origen: ${state.origin} (${state.tier === "cheap" ? "Tarifa Más Barata" : "Conexión Rápida 1 Escala"})`,
+        `💰 Presupuesto Total (2 adultos): ${formatMoney(t.totalUSD)} (${formatMoney(t.totalUSD / 2)} por persona)`,
+        `  • Vuelos Intl: ${formatMoney(t.flightUSD)}`,
+        `  • Transporte Interno: ${formatMoney(t.transportUSD)}`,
+        `  • Hospedaje Privado: ${formatMoney(t.lodgingUSD)}`,
+        `  • Tours y Entradas: ${formatMoney(t.toursUSD)}`,
+        `  • Alimentación: ${formatMoney(t.foodUSD)}`,
+        `🏨 Hoteles: ${opt.lodgingSummary}`,
+        `📅 Ida: ${t.flightObj.out}`,
+        `📅 Regreso: ${t.flightObj.ret}`
+      ].join("\n");
+
+      const showToast = (msg) => {
+        const toast = document.getElementById("toast");
+        document.getElementById("toast-msg").textContent = msg;
+        toast.style.display = "flex";
+        setTimeout(() => { toast.style.display = "none"; }, 3000);
+      };
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast("Resumen copiado para compartir por WhatsApp")).catch(() => fallbackCopy(text, showToast));
+      } else {
+        fallbackCopy(text, showToast);
+      }
+    }
+
+    function fallbackCopy(text, cb) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); cb("Resumen copiado al portapapeles"); } catch (e) { cb("No se pudo copiar automáticamente"); }
+      document.body.removeChild(ta);
+    }
+
+    // =========================================================================
+    // 9. MASTER RENDER & EVENT BINDING
+    // =========================================================================
+    function renderAll() {
+      document.getElementById("view-compare").style.display = state.view === "compare" ? "block" : "none";
+      document.getElementById("view-detail").style.display = state.view === "detail" ? "block" : "none";
+
+      updateToggleStyles();
+      syncHeaderLayout();
+
+      if (state.view === "compare") {
+        renderHeroKPI();
+        renderCards();
+        renderChart();
+      } else {
+        renderDetailView();
+        renderDetailTabs();
+      }
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      // Brand home button
+      document.getElementById("btn-brand-home").addEventListener("click", openCompareView);
+
+      // Origin, Tier & Currency (Desktop + Mobile)
+      ["btn-origin-PEI", "m-origin-PEI"].forEach(id => document.getElementById(id).addEventListener("click", () => { state.origin = "PEI"; renderAll(); }));
+      ["btn-origin-CLO", "m-origin-CLO"].forEach(id => document.getElementById(id).addEventListener("click", () => { state.origin = "CLO"; renderAll(); }));
+      ["btn-tier-cheap", "m-tier-cheap"].forEach(id => document.getElementById(id).addEventListener("click", () => { state.tier = "cheap"; renderAll(); }));
+      ["btn-tier-fast", "m-tier-fast"].forEach(id => document.getElementById(id).addEventListener("click", () => { state.tier = "fast"; renderAll(); }));
+      ["btn-curr-COP", "m-curr-COP"].forEach(id => document.getElementById(id).addEventListener("click", () => { state.currency = "COP"; renderAll(); }));
+      ["btn-curr-USD", "m-curr-USD"].forEach(id => document.getElementById(id).addEventListener("click", () => { state.currency = "USD"; renderAll(); }));
+      ["btn-curr-BOB", "m-curr-BOB"].forEach(id => document.getElementById(id).addEventListener("click", () => { state.currency = "BOB"; renderAll(); }));
+
+      // Bulletproof Header Hide / Show & Mobile Drawer
+      document.getElementById("btn-mobile-controls").addEventListener("click", () => {
+        state.mobileDrawerOpen = !state.mobileDrawerOpen;
+        syncHeaderLayout();
+      });
+      ["btn-hide-header", "btn-hide-header-mobile"].forEach(id => {
+        document.getElementById(id).addEventListener("click", () => {
+          state.headerHidden = true;
+          syncHeaderLayout();
+        });
+      });
+      document.getElementById("btn-show-header").addEventListener("click", () => {
+        state.headerHidden = false;
+        syncHeaderLayout();
+      });
+
+      // Share buttons
+      ["btn-share", "m-btn-share"].forEach(id => {
+        document.getElementById(id).addEventListener("click", () => copySummary());
+      });
+
+      // Comparator Upgrades
+      document.getElementById("toggle-bus-upgrade").addEventListener("change", (e) => { state.busUpgrade = e.target.checked; renderAll(); });
+      document.getElementById("toggle-uyuni-budget").addEventListener("change", (e) => { state.uyuniBudget = e.target.checked; renderAll(); });
+
+      // Detail View Navigation & Sub-tabs
+      document.getElementById("btn-back-compare").addEventListener("click", openCompareView);
+      [1, 2, 3].forEach(n => {
+        document.getElementById("detail-switch-" + n).addEventListener("click", () => {
+          state.activeOpt = n;
+          renderAll();
+          if (state.detailTab === "map" && map) {
+            setTimeout(() => { map.invalidateSize(); renderMapMarkers(); }, 100);
+          }
+        });
+      });
+      document.getElementById("subtab-btn-itinerary").addEventListener("click", () => setDetailTab("itinerary"));
+      document.getElementById("subtab-btn-map").addEventListener("click", () => setDetailTab("map"));
+      document.getElementById("subtab-btn-costs").addEventListener("click", () => setDetailTab("costs"));
+
+      // Audit section collapse / expand toggle (hidden by default)
+      document.getElementById("btn-toggle-audit").addEventListener("click", () => {
+        state.auditOpen = !state.auditOpen;
+        const body = document.getElementById("audit-body");
+        const btn = document.getElementById("btn-toggle-audit");
+        const lbl = document.getElementById("audit-toggle-label");
+        const icon = document.getElementById("audit-toggle-icon");
+        body.style.display = state.auditOpen ? "block" : "none";
+        btn.setAttribute("aria-expanded", String(state.auditOpen));
+        lbl.textContent = state.auditOpen ? "Ocultar auditoría" : "Ver auditoría completa";
+        if (icon) icon.setAttribute("data-lucide", state.auditOpen ? "chevron-up" : "chevron-down");
+        if (window.lucide) lucide.createIcons();
+      });
+
+      // Map tile style toggle
+      document.getElementById("btn-map-style").addEventListener("click", () => {
+        state.mapSatellite = !state.mapSatellite;
+        setMapTiles();
+      });
+
+      renderAudit();
+      renderChecklist();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
