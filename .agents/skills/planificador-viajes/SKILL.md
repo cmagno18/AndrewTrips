@@ -1,4 +1,4 @@
-﻿---
+---
 name: planificador-viajes
 description: Planifica viajes completos con datos reales verificados en vivo (vuelos, hospedajes, transporte, tours, comidas y tasa de cambio), genera una aplicacion web interactiva mobile-first por viaje, mantiene actualizado un directorio index.html con todos los viajes sin crear copias duplicadas en la carpeta del proyecto (por defecto C:\DevProjects\AndrewTrips) y gestiona el commit en GitHub via PowerShell tras aprobacion del usuario. Usar cuando el usuario pida planificar un viaje, cotizar itinerarios, comparar rutas de viaje o agregar un nuevo viaje a AndrewTrips.
 ---
