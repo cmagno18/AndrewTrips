@@ -37,16 +37,22 @@
   <!-- ======================================================================= -->
   <header id="top-header" class="fixed top-0 left-0 right-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
     <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2">
-      <!-- Brand / Home Link -->
-      <button id="btn-brand-home" type="button" class="flex items-center gap-2 min-w-0 text-left group">
-        <div class="w-8 h-8 rounded-xl bg-sky-600 group-hover:bg-sky-700 text-white flex items-center justify-center shadow-sm shrink-0 transition">
-          <i data-lucide="compass" class="w-4 h-4"></i>
-        </div>
-        <div class="truncate">
-          <div class="text-sm font-bold text-slate-900 leading-tight truncate">Bolivia &amp; Uyuni · Ene 2027</div>
-          <div class="text-[11px] text-slate-500 truncate">2 adultos · 12–18 Ene · Datos 22 dic 2026</div>
-        </div>
-      </button>
+      <!-- Back to Main Directory + Brand / Home Link -->
+      <div class="flex items-center gap-2 min-w-0">
+        <a href="./index.html" title="Volver a Mis Viajes" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-sky-50 border border-slate-200 hover:border-sky-300 text-slate-700 hover:text-sky-800 text-xs font-bold transition shrink-0">
+          <i data-lucide="arrow-left" class="w-3.5 h-3.5 text-sky-600"></i>
+          <span class="hidden sm:inline">Mis Viajes</span>
+        </a>
+        <button id="btn-brand-home" type="button" class="flex items-center gap-2 min-w-0 text-left group">
+          <div class="w-8 h-8 rounded-xl bg-sky-600 group-hover:bg-sky-700 text-white flex items-center justify-center shadow-sm shrink-0 transition">
+            <i data-lucide="compass" class="w-4 h-4"></i>
+          </div>
+          <div class="truncate">
+            <div class="text-sm font-bold text-slate-900 leading-tight truncate">Bolivia &amp; Uyuni · Ene 2027</div>
+            <div class="text-[11px] text-slate-500 truncate">2 adultos · 12–18 Ene · Datos 22 dic 2026</div>
+          </div>
+        </button>
+      </div>
 
       <!-- Desktop Inline Controls -->
       <div class="hidden lg:flex items-center gap-2">
@@ -161,9 +167,15 @@
         />
         <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-900/60 to-slate-900/40"></div>
         <div class="relative max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-semibold mb-3">
-            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
-            <span>Verificado por Árbitro Adversarial · Tarifas en vivo 22 Dic 2026</span>
+          <div class="flex flex-wrap items-center gap-2 mb-3">
+            <a href="./index.html" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-bold transition">
+              <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+              <span>Volver a Mis Viajes</span>
+            </a>
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-semibold">
+              <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+              <span>Verificado por Árbitro Adversarial · Tarifas en vivo 22 Dic 2026</span>
+            </div>
           </div>
           <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight max-w-3xl leading-tight">
             3 Rutas Óptimas a Bolivia y el Salar de Uyuni en Temporada de Espejo

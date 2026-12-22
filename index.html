@@ -22,38 +22,7 @@
 </head>
 <body class="bg-slate-50 text-slate-900 antialiased overflow-x-hidden min-h-screen flex flex-col">
 
-  <!-- Slim Mobile-First Top Bar -->
-  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-9 h-9 rounded-xl bg-sky-600 text-white flex items-center justify-center shadow-sm shrink-0">
-          <i data-lucide="compass" class="w-5 h-5"></i>
-        </div>
-        <div class="truncate">
-          <div class="text-sm sm:text-base font-extrabold text-slate-900 leading-tight truncate">AndrewTrips</div>
-          <div class="text-[11px] text-slate-500 truncate">Directorio de Viajes · Datos Verificados</div>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-2 shrink-0">
-        <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200" role="group" aria-label="Moneda de referencia">
-          <button id="btn-curr-COP" type="button" class="px-2.5 py-1 text-xs font-bold rounded-md transition">COP</button>
-          <button id="btn-curr-USD" type="button" class="px-2.5 py-1 text-xs font-bold rounded-md transition">USD</button>
-        </div>
-        <a
-          href="https://github.com/cmagno18/AndrewTrips"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition shadow-sm"
-        >
-          <i data-lucide="github" class="w-3.5 h-3.5"></i>
-          <span class="hidden sm:inline">Repositorio</span>
-        </a>
-      </div>
-    </div>
-  </header>
-
-  <!-- Hero Banner -->
+  <!-- Hero Banner (No top bar; currency selector integrated into title section) -->
   <section class="relative overflow-hidden hero-fallback text-white">
     <img
       src="https://discovery.sndimg.com/content/dam/images/discovery/fullset/2020/3/3/GettyImages-697551975.jpg.rend.hgtvcom.1280.960.suffix/1583271262173.jpeg"
@@ -62,14 +31,31 @@
       onerror="this.style.display='none'"
     />
     <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-900/60 to-slate-900/40"></div>
-    <div class="relative max-w-7xl mx-auto px-4 sm:px-6 py-9 sm:py-14">
-      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-semibold mb-3">
-        <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
-        <span>Itinerarios interactivos auditados con tarifas reales</span>
+    <div class="relative max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-semibold">
+          <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+          <span>AndrewTrips · Itinerarios auditados con tarifas reales</span>
+        </div>
+        <a
+          href="https://github.com/cmagno18/AndrewTrips"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-bold transition"
+        >
+          <i data-lucide="github" class="w-3.5 h-3.5"></i>
+          <span>Repositorio</span>
+        </a>
       </div>
-      <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight max-w-3xl leading-tight">
-        Mis Viajes Planificados
-      </h1>
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight max-w-3xl leading-tight">
+          Mis Viajes Planificados
+        </h1>
+        <div class="inline-flex self-start sm:self-auto rounded-xl bg-white/15 backdrop-blur p-1 border border-white/20" role="group" aria-label="Moneda de referencia">
+          <button id="btn-curr-COP" type="button" class="px-3.5 py-1.5 text-xs font-bold rounded-lg transition">COP</button>
+          <button id="btn-curr-USD" type="button" class="px-3.5 py-1.5 text-xs font-bold rounded-lg transition">USD</button>
+        </div>
+      </div>
       <p class="mt-2.5 text-slate-200 text-sm sm:text-base max-w-2xl leading-relaxed">
         Explora cada viaje con comparador de rutas, itinerario hora a hora, mapas interactivos y desglose completo de costos con enlaces directos a proveedores.
       </p>
@@ -188,8 +174,8 @@
       ["COP", "USD"].forEach(curr => {
         const btn = document.getElementById("btn-curr-" + curr);
         btn.className = state.currency === curr
-          ? "px-2.5 py-1 text-xs font-bold rounded-md transition bg-white text-slate-900 shadow-sm"
-          : "px-2.5 py-1 text-xs font-bold rounded-md transition text-slate-600 hover:text-slate-900";
+          ? "px-3.5 py-1.5 text-xs font-bold rounded-lg transition bg-white text-slate-900 shadow-sm"
+          : "px-3.5 py-1.5 text-xs font-bold rounded-lg transition text-white/85 hover:text-white hover:bg-white/10";
       });
     }
 
