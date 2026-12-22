@@ -21,6 +21,7 @@ import urllib.request
 DUPLICATE_SUFFIX_RE = re.compile(r"(?:_v\d+|_copy|_old|_backup)$", re.IGNORECASE)
 TRIPS_BLOCK_RE = re.compile(r"\bconst\s+TRIPS\s*=\s*\[(.*?)\]\s*;", re.DOTALL)
 HREF_PROP_RE = re.compile(r"""\bhref\s*:\s*["']([^"']+)["']""")
+VISIBLE_PROP_RE = re.compile(r"""\bvisible\s*:\s*([A-Za-z0-9_]+)""")
 IMG_PROP_RE = re.compile(r"""\bimg\s*:\s*["'](https?://[^"']+)["']""")
 INDEX_AXIS_Y_RE = re.compile(r"""\bindexAxis\s*:\s*["']y["']""")
 USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
@@ -143,7 +144,11 @@ def extract_trips_hrefs(index_text: str) -> tuple[list[str], list[str]]:
         return [], ["No se encontró el bloque `const TRIPS = [...]` en index.html."]
     block = match.group(1)
     hrefs = HREF_PROP_RE.findall(block)
-    return hrefs, []
+    vis_errors: list[str] = []
+    for val in VISIBLE_PROP_RE.findall(block):
+        if val not in {"true", "false"}:
+            vis_errors.append(f"Propiedad `visible` inválida en TRIPS (debe ser true o false): {val}")
+    return hrefs, vis_errors
 
 
 def check_image_url(url: str, timeout: int = 12) -> tuple[bool, str]:

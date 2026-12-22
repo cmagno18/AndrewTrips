@@ -58,7 +58,7 @@
         Explora cada viaje con comparador de rutas, itinerario hora a hora, mapas interactivos y desglose completo de costos con enlaces directos a proveedores.
       </p>
 
-      <!-- Dynamic Collection Stats -->
+      <!-- Dynamic Collection Stats (respects visible !== false) -->
       <div class="mt-6 grid grid-cols-3 gap-2.5 sm:gap-4 max-w-xl">
         <div class="bg-white/10 backdrop-blur border border-white/15 rounded-xl p-3">
           <div class="text-[10px] sm:text-[11px] uppercase tracking-wider text-sky-200 font-semibold">Viajes</div>
@@ -76,14 +76,20 @@
     </div>
   </section>
 
-  <!-- Main Directory Section -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
+  <!-- Toast Notification -->
+  <div id="toast" style="display: none;" class="fixed bottom-5 right-4 z-50 bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-xl shadow-lg items-center gap-2 border border-slate-700">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+    <span id="toast-msg">Listo</span>
+  </div>
 
-    <!-- Search & Filter Bar -->
+  <!-- Main Directory Section -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 space-y-5">
+
+    <!-- Header & Search Bar -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div>
-        <span class="text-xs font-bold uppercase tracking-wider text-sky-600">Colección Activa</span>
-        <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">Selecciona un destino para ver el plan</h2>
+        <span class="text-xs font-bold uppercase tracking-wider text-sky-600" id="collection-eyebrow">Colección Activa</span>
+        <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5" id="collection-heading">Selecciona un destino para ver el plan</h2>
       </div>
       <div class="relative w-full sm:w-72">
         <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
@@ -96,18 +102,65 @@
       </div>
     </div>
 
+    <!-- URL Selection Banner (only shown if URL includes ?hide=...) -->
+    <div id="url-filter-banner" style="display: none;" class="rounded-xl bg-sky-50 border border-sky-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-sky-900">
+      <div class="flex items-center gap-2">
+        <i data-lucide="link-2" class="w-4 h-4 text-sky-600 shrink-0"></i>
+        <span>Estás viendo una <strong>selección compartida</strong> por enlace. Tus preferencias guardadas no se han sobrescrito.</span>
+      </div>
+      <button id="btn-clear-url" type="button" class="px-2.5 py-1 rounded-lg bg-white hover:bg-sky-100 border border-sky-300 text-sky-800 font-bold transition">
+        Ver todos
+      </button>
+    </div>
+
+    <!-- Quick Filters Bar (Categories, Favorites, Budget, Hidden & Share) -->
+    <div class="bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="cat-all" type="button" data-cat="Todos" class="px-3 py-1.5 rounded-lg text-xs font-bold transition">Todos</button>
+        <button id="filter-fav" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold transition">
+          <i data-lucide="star" class="w-3.5 h-3.5"></i>
+          <span>Favoritos (<span id="fav-count">0</span>)</span>
+        </button>
+        <button type="button" data-cat="Playa" class="px-3 py-1.5 rounded-lg text-xs font-bold transition">Playa</button>
+        <button type="button" data-cat="Naturaleza" class="px-3 py-1.5 rounded-lg text-xs font-bold transition">Naturaleza</button>
+        <button type="button" data-cat="Multi-City" class="px-3 py-1.5 rounded-lg text-xs font-bold transition">Multi-City</button>
+        <button id="btn-view-hidden" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold transition">
+          <i data-lucide="eye-off" class="w-3.5 h-3.5"></i>
+          <span>Ocultos (<span id="hidden-count">0</span>)</span>
+        </button>
+        <button id="btn-restore-all" type="button" style="display: none;" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          <span>Restaurar todos</span>
+        </button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <select id="budget-filter" aria-label="Filtrar por presupuesto" class="px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-500">
+          <option value="all">Todos los presupuestos</option>
+          <option value="low">Hasta COP 8.5M</option>
+          <option value="mid">Hasta COP 10M</option>
+          <option value="high">Más de COP 10M</option>
+        </select>
+
+        <button id="btn-share-view" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition shadow-sm">
+          <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+          <span>Compartir selección</span>
+        </button>
+      </div>
+    </div>
+
     <!-- Trips Grid -->
     <div id="trips-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
 
-    <!-- Empty Search State -->
+    <!-- Empty State -->
     <div id="empty-state" style="display: none;" class="bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-2 shadow-sm">
       <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
         <i data-lucide="map-pin-off" class="w-6 h-6"></i>
       </div>
-      <h3 class="text-base font-bold text-slate-900">No se encontraron viajes</h3>
-      <p class="text-xs sm:text-sm text-slate-500">Prueba con otro término de búsqueda o limpia el filtro.</p>
+      <h3 id="empty-title" class="text-base font-bold text-slate-900">No se encontraron viajes</h3>
+      <p id="empty-desc" class="text-xs sm:text-sm text-slate-500">Prueba con otro término de búsqueda o limpia los filtros activos.</p>
       <button id="btn-clear-search" type="button" class="mt-2 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold transition">
-        <span>Mostrar todos los viajes</span>
+        <span>Mostrar viajes activos</span>
       </button>
     </div>
 
@@ -117,13 +170,19 @@
   <footer class="border-t border-slate-200 bg-white mt-10">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5 text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-2">
       <div><strong>AndrewTrips</strong> · Directorio personal de viajes planificados con datos verificados en vivo.</div>
-      <div class="text-slate-400">Diseño mobile-first · Listo para compartir</div>
+      <div class="flex items-center gap-3 text-slate-400">
+        <button id="btn-view-archived" type="button" style="display: none;" class="text-slate-500 hover:text-sky-700 underline font-medium transition">
+          Ver archivados (<span id="archived-count">0</span>)
+        </button>
+        <span>Diseño mobile-first · Listo para compartir</span>
+      </div>
     </div>
   </footer>
 
   <script>
     // =========================================================================
     // TRIPS DIRECTORY DATA (Add new trips here; newest first)
+    // Use visible: false to globally archive a trip without deleting its HTML.
     // =========================================================================
     const TRIPS = [
       {
@@ -145,6 +204,8 @@
         href: "./costa_rica_ene_2027.html",
         img: "https://images.unsplash.com/photo-1650204972401-45f6aa9c85c1?auto=format&fit=crop&w=1200&q=80",
         fallbackClass: "trip-fallback-4",
+        categories: ["Playa", "Naturaleza"],
+        visible: true,
         tags: ["Volcán Arenal", "Manuel Antonio", "Playa", "Río Celeste", "Habitación privada"]
       },
       {
@@ -166,6 +227,8 @@
         href: "./jamaica_ene_2027.html",
         img: "https://images.unsplash.com/photo-1612292063926-891ab31ebc85?auto=format&fit=crop&w=1200&q=80",
         fallbackClass: "trip-fallback-3",
+        categories: ["Playa"],
+        visible: true,
         tags: ["Negril", "Montego Bay", "Ocho Ríos", "Luminous Lagoon", "Habitación privada"]
       },
       {
@@ -187,6 +250,8 @@
         href: "./aruba_curazao_ene_2027.html",
         img: "https://images.unsplash.com/photo-1518118752300-59473bb79c6c?auto=format&fit=crop&w=1200&q=80",
         fallbackClass: "trip-fallback-2",
+        categories: ["Playa", "Multi-City"],
+        visible: true,
         tags: ["Aruba", "Curazao", "Eagle Beach", "Klein Curaçao", "Habitación privada"]
       },
       {
@@ -208,14 +273,65 @@
         href: "./bolivia_uyuni_2027.html",
         img: "https://images.unsplash.com/photo-1567693528052-e213227086bb?auto=format&fit=crop&w=1200&q=80",
         fallbackClass: "trip-fallback-1",
+        categories: ["Naturaleza", "Andes"],
+        visible: true,
         tags: ["Salar de Uyuni", "La Paz", "Laguna Colorada", "Lago Titicaca", "Habitación privada"]
       }
     ];
 
+    const STORAGE_KEYS = {
+      favorites: "andrewtrips_favorites",
+      hidden: "andrewtrips_hidden"
+    };
+
+    function loadIdSet(key) {
+      try {
+        const raw = JSON.parse(localStorage.getItem(key) || "[]");
+        return new Set(Array.isArray(raw) ? raw : []);
+      } catch (e) {
+        return new Set();
+      }
+    }
+
+    function saveIdSet(key, setObj) {
+      try {
+        localStorage.setItem(key, JSON.stringify([...setObj]));
+      } catch (e) {}
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const urlHiddenParam = params.get("hide");
+    const urlHiddenSet = new Set(
+      urlHiddenParam ? urlHiddenParam.split(",").map(s => s.trim()).filter(Boolean) : []
+    );
+
     const state = {
       currency: "COP",
-      query: ""
+      query: params.get("q") || "",
+      category: params.get("cat") || "Todos",
+      onlyFavs: params.get("fav") === "1",
+      budget: params.get("budget") || "all",
+      mode: "active", // "active" | "hidden" | "archived"
+      favorites: loadIdSet(STORAGE_KEYS.favorites),
+      localHidden: loadIdSet(STORAGE_KEYS.hidden),
+      urlHidden: urlHiddenSet
     };
+
+    function isGloballyVisible(trip) {
+      return trip.visible !== false;
+    }
+
+    function getEffectiveHiddenSet() {
+      return new Set([...state.localHidden, ...state.urlHidden]);
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      document.getElementById("toast-msg").textContent = msg;
+      el.style.display = "flex";
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => { el.style.display = "none"; }, 2600);
+    }
 
     function formatPrice(trip) {
       if (state.currency === "USD") {
@@ -238,86 +354,273 @@
           ? "px-3.5 py-1.5 text-xs font-bold rounded-lg transition bg-white text-slate-900 shadow-sm"
           : "px-3.5 py-1.5 text-xs font-bold rounded-lg transition text-white/85 hover:text-white hover:bg-white/10";
       });
+
+      const select = document.getElementById("budget-filter");
+      const lowLabel = state.currency === "USD" ? "Hasta $2,500 USD" : "Hasta COP 8.5M";
+      const midLabel = state.currency === "USD" ? "Hasta $2,950 USD" : "Hasta COP 10M";
+      const highLabel = state.currency === "USD" ? "Más de $2,950 USD" : "Más de COP 10M";
+      select.options[1].textContent = lowLabel;
+      select.options[2].textContent = midLabel;
+      select.options[3].textContent = highLabel;
     }
 
-    function renderStats() {
-      document.getElementById("stat-trips").textContent = TRIPS.length;
-      const totalOpts = TRIPS.reduce((acc, t) => acc + (t.optionsCount || 1), 0);
-      document.getElementById("stat-options").textContent = totalOpts;
-      if (TRIPS.length > 0) {
-        document.getElementById("stat-updated").textContent = TRIPS[0].updated;
+    function updateFilterButtons() {
+      const activeCls = "bg-slate-900 text-white shadow-sm";
+      const inactiveCls = "bg-slate-100 text-slate-700 hover:bg-slate-200";
+      const hiddenActiveCls = "bg-amber-600 text-white shadow-sm";
+      const favActiveCls = "bg-amber-500 text-white shadow-sm";
+
+      document.querySelectorAll("[data-cat]").forEach(btn => {
+        const cat = btn.getAttribute("data-cat");
+        const isActive = state.mode === "active" && !state.onlyFavs && state.category === cat;
+        btn.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition " + (isActive ? activeCls : inactiveCls);
+      });
+
+      const favBtn = document.getElementById("filter-fav");
+      favBtn.className = "inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold transition " +
+        (state.mode === "active" && state.onlyFavs ? favActiveCls : inactiveCls);
+
+      const hiddenBtn = document.getElementById("btn-view-hidden");
+      hiddenBtn.className = "inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold transition " +
+        (state.mode === "hidden" ? hiddenActiveCls : inactiveCls);
+
+      document.getElementById("btn-restore-all").style.display = state.mode === "hidden" && getEffectiveHiddenSet().size > 0 ? "inline-flex" : "none";
+      document.getElementById("url-filter-banner").style.display = state.urlHidden.size > 0 && state.mode === "active" ? "flex" : "none";
+
+      const eyebrow = document.getElementById("collection-eyebrow");
+      const heading = document.getElementById("collection-heading");
+      if (state.mode === "hidden") {
+        eyebrow.textContent = "Viajes Ocultos en este Navegador";
+        heading.textContent = "Restaura cualquier destino cuando quieras";
+      } else if (state.mode === "archived") {
+        eyebrow.textContent = "Archivo Global";
+        heading.textContent = "Viajes archivados en el repositorio";
+      } else {
+        eyebrow.textContent = "Colección Activa";
+        heading.textContent = "Selecciona un destino para ver el plan";
       }
     }
 
-    function renderTrips() {
+    function renderStats() {
+      const publicTrips = TRIPS.filter(isGloballyVisible);
+      const archivedTrips = TRIPS.filter(t => !isGloballyVisible(t));
+      const hiddenSet = getEffectiveHiddenSet();
+
+      document.getElementById("stat-trips").textContent = publicTrips.length;
+      document.getElementById("stat-options").textContent = publicTrips.reduce((acc, t) => acc + (t.optionsCount || 1), 0);
+      if (publicTrips.length > 0) {
+        document.getElementById("stat-updated").textContent = publicTrips[0].updated;
+      }
+
+      const favCount = publicTrips.filter(t => state.favorites.has(t.id)).length;
+      const hiddenCount = publicTrips.filter(t => hiddenSet.has(t.id)).length;
+      document.getElementById("fav-count").textContent = favCount;
+      document.getElementById("hidden-count").textContent = hiddenCount;
+
+      const archBtn = document.getElementById("btn-view-archived");
+      document.getElementById("archived-count").textContent = archivedTrips.length;
+      archBtn.style.display = archivedTrips.length > 0 ? "inline" : "none";
+    }
+
+    function matchesBudget(trip) {
+      if (state.budget === "all") return true;
+      const cop = trip.minTotalCOP;
+      if (state.budget === "low") return cop <= 8500000;
+      if (state.budget === "mid") return cop <= 10000000;
+      if (state.budget === "high") return cop > 10000000;
+      return true;
+    }
+
+    function getFilteredTrips() {
       const q = state.query.trim().toLowerCase();
-      const filtered = TRIPS.filter(t => {
+      const hiddenSet = getEffectiveHiddenSet();
+
+      return TRIPS.filter(t => {
+        if (state.mode === "archived") {
+          if (isGloballyVisible(t)) return false;
+        } else {
+          if (!isGloballyVisible(t)) return false;
+          const isHidden = hiddenSet.has(t.id);
+          if (state.mode === "hidden" && !isHidden) return false;
+          if (state.mode === "active" && isHidden) return false;
+        }
+
+        if (state.mode === "active") {
+          if (state.onlyFavs && !state.favorites.has(t.id)) return false;
+          if (state.category !== "Todos" && !(t.categories || []).includes(state.category)) return false;
+          if (!matchesBudget(t)) return false;
+        }
+
         if (!q) return true;
-        const haystack = [t.title, t.subtitle, t.country, t.dates, t.origin, ...(t.tags || [])].join(" ").toLowerCase();
+        const haystack = [t.title, t.subtitle, t.country, t.dates, t.origin, ...(t.tags || []), ...(t.categories || [])].join(" ").toLowerCase();
         return haystack.includes(q);
       });
+    }
 
+    function renderTrips() {
+      renderStats();
+      updateFilterButtons();
+
+      const filtered = getFilteredTrips();
       const grid = document.getElementById("trips-grid");
       const empty = document.getElementById("empty-state");
 
       if (filtered.length === 0) {
         grid.innerHTML = "";
         empty.style.display = "block";
+        if (state.mode === "hidden") {
+          document.getElementById("empty-title").textContent = "No tienes viajes ocultos";
+          document.getElementById("empty-desc").textContent = "Usa el ícono de ojo en cualquier tarjeta para ocultarla de la vista principal.";
+        } else if (state.mode === "archived") {
+          document.getElementById("empty-title").textContent = "No hay viajes archivados";
+          document.getElementById("empty-desc").textContent = "Todos los planes publicados están activos.";
+        } else {
+          document.getElementById("empty-title").textContent = "No se encontraron viajes";
+          document.getElementById("empty-desc").textContent = "Prueba con otro término de búsqueda o limpia los filtros activos.";
+        }
       } else {
         empty.style.display = "none";
-        grid.innerHTML = filtered.map(trip => `
-          <article class="bg-white rounded-2xl border border-slate-200 hover:border-sky-400 shadow-sm hover:shadow-md overflow-hidden flex flex-col transition">
-            <a href="${trip.href}" class="block relative h-48 ${trip.fallbackClass} group">
-              <img
-                src="${trip.img}"
-                alt="${trip.title}"
-                class="w-full h-full object-cover group-hover:scale-105 transition duration-500"
-                onerror="this.style.display='none'"
-              />
-              <div class="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-900/25 to-transparent"></div>
-              <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[11px] font-bold border ${trip.badgeClass}">${trip.badge}</span>
-              <div class="absolute bottom-3 left-4 right-4 text-white">
-                <h3 class="text-xl font-extrabold leading-snug">${trip.title}</h3>
-                <p class="text-xs text-slate-200 mt-0.5">${trip.dates} · ${trip.duration}</p>
-              </div>
-            </a>
-
-            <div class="p-5 flex-1 flex flex-col justify-between space-y-4">
-              <div class="space-y-3">
-                <p class="text-xs font-semibold text-sky-700 leading-relaxed">${trip.subtitle}</p>
-
-                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-baseline justify-between gap-2">
-                  <div>
-                    <div class="text-[10px] uppercase tracking-wider text-slate-500 font-bold">Desde (${trip.travelers})</div>
-                    <div class="text-lg sm:text-xl font-extrabold text-slate-900">${formatPrice(trip)}</div>
+        grid.innerHTML = filtered.map(trip => {
+          const isFav = state.favorites.has(trip.id);
+          const isHiddenView = state.mode === "hidden";
+          const isArchivedView = state.mode === "archived";
+          return `
+            <article class="bg-white rounded-2xl border border-slate-200 hover:border-sky-400 shadow-sm hover:shadow-md overflow-hidden flex flex-col transition">
+              <div class="relative h-48 ${trip.fallbackClass} group">
+                <a href="${trip.href}" class="block w-full h-full">
+                  <img
+                    src="${trip.img}"
+                    alt="${trip.title}"
+                    class="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+                    onerror="this.style.display='none'"
+                  />
+                  <div class="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-900/25 to-transparent"></div>
+                  <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[11px] font-bold border ${trip.badgeClass}">${trip.badge}</span>
+                  <div class="absolute bottom-3 left-4 right-4 text-white">
+                    <h3 class="text-xl font-extrabold leading-snug">${trip.title}</h3>
+                    <p class="text-xs text-slate-200 mt-0.5">${trip.dates} · ${trip.duration}</p>
                   </div>
-                  <div class="text-right">
-                    <div class="text-[11px] font-bold text-sky-700">${formatPerPerson(trip)}</div>
-                    <div class="text-[10px] text-slate-500">Origen ${trip.origin}</div>
+                </a>
+
+                ${!isArchivedView ? `
+                  <div class="absolute top-3 right-3 flex items-center gap-1.5 z-10">
+                    <button
+                      type="button"
+                      data-toggle-fav="${trip.id}"
+                      title="${isFav ? "Quitar de favoritos" : "Marcar como favorito"}"
+                      aria-label="${isFav ? "Quitar de favoritos" : "Marcar como favorito"}"
+                      class="w-8 h-8 rounded-full flex items-center justify-center backdrop-blur border shadow-sm transition ${isFav ? "bg-amber-400 border-amber-300 text-slate-900" : "bg-slate-900/65 border-white/30 text-white hover:bg-amber-400 hover:text-slate-900"}"
+                    >
+                      <i data-lucide="star" class="w-4 h-4 ${isFav ? "fill-current" : ""}"></i>
+                    </button>
+                    <button
+                      type="button"
+                      data-toggle-hide="${trip.id}"
+                      title="${isHiddenView ? "Restaurar viaje" : "Ocultar de mi vista"}"
+                      aria-label="${isHiddenView ? "Restaurar viaje" : "Ocultar de mi vista"}"
+                      class="w-8 h-8 rounded-full flex items-center justify-center backdrop-blur border shadow-sm transition ${isHiddenView ? "bg-emerald-600 border-emerald-400 text-white hover:bg-emerald-500" : "bg-slate-900/65 border-white/30 text-white hover:bg-rose-600 hover:border-rose-400"}"
+                    >
+                      <i data-lucide="${isHiddenView ? "rotate-ccw" : "eye-off"}" class="w-4 h-4"></i>
+                    </button>
+                  </div>
+                ` : `
+                  <span class="absolute top-3 right-3 px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-900/80 text-amber-200 border border-amber-300/40">Archivado</span>
+                `}
+              </div>
+
+              <div class="p-5 flex-1 flex flex-col justify-between space-y-4">
+                <div class="space-y-3">
+                  <p class="text-xs font-semibold text-sky-700 leading-relaxed">${trip.subtitle}</p>
+
+                  <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-baseline justify-between gap-2">
+                    <div>
+                      <div class="text-[10px] uppercase tracking-wider text-slate-500 font-bold">Desde (${trip.travelers})</div>
+                      <div class="text-lg sm:text-xl font-extrabold text-slate-900">${formatPrice(trip)}</div>
+                    </div>
+                    <div class="text-right">
+                      <div class="text-[11px] font-bold text-sky-700">${formatPerPerson(trip)}</div>
+                      <div class="text-[10px] text-slate-500">Origen ${trip.origin}</div>
+                    </div>
+                  </div>
+
+                  <div class="flex flex-wrap gap-1.5">
+                    ${(trip.tags || []).map(tag => `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-medium">${tag}</span>`).join("")}
                   </div>
                 </div>
 
-                <div class="flex flex-wrap gap-1.5">
-                  ${trip.tags.map(tag => `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-medium">${tag}</span>`).join("")}
-                </div>
+                <a
+                  href="${trip.href}"
+                  class="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-xs sm:text-sm font-bold bg-sky-600 hover:bg-sky-700 text-white shadow-sm transition"
+                >
+                  <span>Abrir planificador completo</span>
+                  <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </a>
               </div>
+            </article>
+          `;
+        }).join("");
 
-              <a
-                href="${trip.href}"
-                class="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-xs sm:text-sm font-bold bg-sky-600 hover:bg-sky-700 text-white shadow-sm transition"
-              >
-                <span>Abrir planificador completo</span>
-                <i data-lucide="arrow-right" class="w-4 h-4"></i>
-              </a>
-            </div>
-          </article>
-        `).join("");
+        grid.querySelectorAll("[data-toggle-fav]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const id = btn.getAttribute("data-toggle-fav");
+            if (state.favorites.has(id)) {
+              state.favorites.delete(id);
+              showToast("Quitado de favoritos");
+            } else {
+              state.favorites.add(id);
+              showToast("Guardado en favoritos");
+            }
+            saveIdSet(STORAGE_KEYS.favorites, state.favorites);
+            renderTrips();
+          });
+        });
+
+        grid.querySelectorAll("[data-toggle-hide]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const id = btn.getAttribute("data-toggle-hide");
+            const isHidden = state.localHidden.has(id) || state.urlHidden.has(id);
+            if (isHidden) {
+              state.localHidden.delete(id);
+              state.urlHidden.delete(id);
+              showToast("Viaje restaurado en la vista principal");
+            } else {
+              state.localHidden.add(id);
+              showToast("Viaje ocultado (puedes restaurarlo en 'Ocultos')");
+            }
+            saveIdSet(STORAGE_KEYS.hidden, state.localHidden);
+            renderTrips();
+          });
+        });
       }
 
       if (window.lucide) lucide.createIcons();
     }
 
+    function shareSelection() {
+      const shareParams = new URLSearchParams();
+      const hiddenArr = [...getEffectiveHiddenSet()];
+      if (hiddenArr.length > 0) shareParams.set("hide", hiddenArr.join(","));
+      if (state.category !== "Todos") shareParams.set("cat", state.category);
+      if (state.onlyFavs) shareParams.set("fav", "1");
+      if (state.budget !== "all") shareParams.set("budget", state.budget);
+      if (state.query.trim()) shareParams.set("q", state.query.trim());
+
+      const base = window.location.origin + window.location.pathname;
+      const url = shareParams.toString() ? `${base}?${shareParams.toString()}` : base;
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url)
+          .then(() => showToast("Enlace con tu selección copiado"))
+          .catch(() => showToast("No se pudo copiar automáticamente"));
+      } else {
+        showToast("Copia la URL desde la barra del navegador");
+      }
+    }
+
     window.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("trip-search").value = state.query;
+      document.getElementById("budget-filter").value = state.budget;
+
       document.getElementById("btn-curr-COP").addEventListener("click", () => {
         state.currency = "COP";
         updateCurrencyButtons();
@@ -332,14 +635,69 @@
         state.query = e.target.value;
         renderTrips();
       });
+
+      document.querySelectorAll("[data-cat]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.mode = "active";
+          state.onlyFavs = false;
+          state.category = btn.getAttribute("data-cat");
+          renderTrips();
+        });
+      });
+
+      document.getElementById("filter-fav").addEventListener("click", () => {
+        state.mode = "active";
+        state.onlyFavs = !state.onlyFavs;
+        if (state.onlyFavs) state.category = "Todos";
+        renderTrips();
+      });
+
+      document.getElementById("btn-view-hidden").addEventListener("click", () => {
+        state.mode = state.mode === "hidden" ? "active" : "hidden";
+        renderTrips();
+      });
+
+      document.getElementById("btn-restore-all").addEventListener("click", () => {
+        state.localHidden.clear();
+        state.urlHidden.clear();
+        saveIdSet(STORAGE_KEYS.hidden, state.localHidden);
+        state.mode = "active";
+        showToast("Todos los viajes fueron restaurados");
+        renderTrips();
+      });
+
+      document.getElementById("btn-view-archived").addEventListener("click", () => {
+        state.mode = state.mode === "archived" ? "active" : "archived";
+        renderTrips();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+
+      document.getElementById("budget-filter").addEventListener("change", (e) => {
+        state.mode = "active";
+        state.budget = e.target.value;
+        renderTrips();
+      });
+
+      document.getElementById("btn-share-view").addEventListener("click", shareSelection);
+
+      document.getElementById("btn-clear-url").addEventListener("click", () => {
+        state.urlHidden.clear();
+        window.history.replaceState({}, "", window.location.pathname);
+        renderTrips();
+      });
+
       document.getElementById("btn-clear-search").addEventListener("click", () => {
         state.query = "";
+        state.category = "Todos";
+        state.onlyFavs = false;
+        state.budget = "all";
+        state.mode = "active";
         document.getElementById("trip-search").value = "";
+        document.getElementById("budget-filter").value = "all";
         renderTrips();
       });
 
       updateCurrencyButtons();
-      renderStats();
       renderTrips();
     });
   </script>

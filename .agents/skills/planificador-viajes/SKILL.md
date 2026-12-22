@@ -39,6 +39,14 @@ description: >-
 
 **Si el usuario pide modificar un viaje existente:** lee primero su archivo `.html` actual (y `index.html` si cambian métricas o fechas) y aplica ajustes puntuales preservando la estructura y los datos válidos. No reconstruyas el archivo desde cero salvo petición explícita.
 
+**Si el usuario pide archivar u ocultar globalmente un viaje:** cambia `visible: false` en su objeto dentro de `const TRIPS = [...]` en `index.html` (el archivo `.html` permanece en el repositorio y es reversible con `visible: true`), valida con `check_web_app.py` y espera confirmación explícita antes de publicar.
+
+**Si el usuario pide eliminar definitivamente un viaje:**
+1. Confirma primero con el usuario el nombre exacto del archivo (`<viaje>.html`) a eliminar.
+2. Elimina `<viaje>.html` y remueve su objeto de `const TRIPS = [...]` en `index.html`.
+3. Ejecuta `python .agents/skills/planificador-viajes/scripts/check_web_app.py` (0 errores).
+4. Tras confirmación explícita, ejecuta `git add` selectivo (incluyendo la eliminación e `index.html`), `git commit` y `git push origin main` (recordando que Git conserva el historial).
+
 **Si es un viaje nuevo:** antes de investigar o cotizar, verifica que cuentas con los 4 datos obligatorios. Si falta alguno o incumple una regla matemática, pregunta al usuario de forma concisa antes de arrancar:
 
 1. **Destino:** País o ciudad principal.
@@ -106,7 +114,7 @@ Consulta [index-schema.md](./references/index-schema.md) para el contrato exacto
    - **Sin barra superior (`<header>`).**
    - Selector `COP / USD` integrado en la sección del título **"Mis Viajes Planificados"**.
    - **Sin botón ni enlace al repositorio de GitHub.**
-   - Buscador, métricas dinámicas y tarjetas consistentes con **imagen real verificada (HTTP 200 `image/*`)** enlazando a `./<archivo>.html`.
+   - Buscador, **filtros rápidos** (categorías, favoritos ★, presupuesto, ocultar/restaurar en `localStorage` y botón `Compartir selección` por URL `?hide=...`), soporte global `visible: true/false`, métricas dinámicas (solo viajes con `visible !== false`) y tarjetas consistentes con **imagen real verificada (HTTP 200 `image/*`)** enlazando a `./<archivo>.html`.
 3. **Actualización segura:**
    - Lee el `index.html` local en `C:\DevProjects\AndrewTrips`.
    - Si no existe, créalo con la estructura de [index-schema.md](./references/index-schema.md).
@@ -132,7 +140,7 @@ El Árbitro Adversarial solo aprueba la entrega si se cumplen todos los puntos:
 - [ ] **4. UX Mobile-First, imágenes reales y validación automática:** `check_web_app.py --check-images` con **0 errores** (todas las imágenes devuelven HTTP `200` `image/*`), gráfica de presupuestos en **barras horizontales apiladas (`indexAxis: "y"`)** con paleta unificada, verificación visual con `browser` (móvil y escritorio, 0 errores de consola y 0 scroll horizontal), barra superior ocultable sin franja blanca con píldora superior derecha y Auditoría Adversarial colapsada por defecto.
 - [ ] **5. Navegación bidireccional unificada:** Comparador → Detalle con 3 pestañas (`Itinerario`, `Mapa`, `Costos y Links`) sincronizadas y enlace visible a `./index.html` tanto en barra superior como en hero.
 - [ ] **6. Cero duplicados ni carpeta `Historial`:** Se sobrescribe el archivo exacto sin generar copias ni carpetas de respaldo local.
-- [ ] **7. Directorio `index.html` íntegro y sin `<header>`:** Sin barra superior, selector `COP / USD` integrado en el hero, sin enlace al repositorio, conservando todos los viajes previos y registrado correctamente en `TRIPS`.
+- [ ] **7. Directorio `index.html` íntegro y sin `<header>`:** Sin barra superior, selector `COP / USD` integrado en el hero, sin enlace al repositorio, filtros/favoritos/ocultar funcionando, `visible: true/false` respetado en vista principal y contadores, conservando todos los viajes previos y registrado correctamente en `TRIPS`.
 - [ ] **8. Publicación controlada en GitHub:** Ningún `git commit`/`push` se ejecuta sin aprobación explícita; tras aprobación, se ejecuta con `git add` selectivo en PowerShell y se informa el hash del commit (y enlace de GitHub Pages si aplica).
 
 ## 5. Entregables, Ejemplos y Guardrails

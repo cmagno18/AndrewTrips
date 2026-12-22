@@ -12,8 +12,12 @@ Referencia técnica basada en el `index.html` actual de `AndrewTrips`. Al agrega
     - `#stat-trips`: cantidad de viajes (`TRIPS.length`).
     - `#stat-options`: suma de `optionsCount` de cada viaje.
     - `#stat-updated`: toma `TRIPS[0].updated` (el viaje más reciente primero).
-- **Buscador y grilla:**
-  - Input de búsqueda `#trip-search` (filtra por `title`, `subtitle`, `country`, `dates`, `origin` y `tags`).
+- **Buscador, filtros rápidos y grilla:**
+  - Input de búsqueda `#trip-search` (filtra por `title`, `subtitle`, `country`, `dates`, `origin`, `categories` y `tags`).
+  - Chips de filtro: `Todos`, `Favoritos ★` (`#filter-fav`), `Playa`, `Naturaleza`, `Multi-City`, y botón `Ocultos (N)` (`#btn-view-hidden`) con `Restaurar todos` (`#btn-restore-all`).
+  - Selector de presupuesto (`#budget-filter`) y botón `Compartir selección` (`#btn-share-view`) que genera URL compartible con `?hide=id1,id2&cat=...&fav=1&budget=...&q=...`.
+  - Favoritos y ocultados locales guardados en `localStorage` (`andrewtrips_favorites`, `andrewtrips_hidden`). Los parámetros de URL `?hide=...` se aplican solo a la vista sin sobrescribir el almacenamiento local.
+  - Los viajes con `visible: false` se excluyen de la vista principal y de los contadores (`#stat-trips`, `#stat-options`); si existen, aparece el enlace discreto `Ver archivados (N)` en el footer.
   - Contenedor de tarjetas `#trips-grid`.
   - Estado vacío `#empty-state` con botón `#btn-clear-search`.
 - **Layout base:** `<body>` con `overflow-x-hidden`, Tailwind CSS `3.4.17`, Lucide Icons `0.460.0` y fuente `Inter`.
@@ -42,6 +46,8 @@ Cada viaje dentro de `const TRIPS = [...]` usa los siguientes campos:
   href: "./bolivia_uyuni_2027.html",  // ruta relativa exacta al HTML del viaje
   img: "https://...",                 // OBLIGATORIO: URL real verificada HTTP 200 (image/*)
   fallbackClass: "trip-fallback-1",   // clase CSS de gradiente de respaldo
+  categories: ["Playa", "Naturaleza"], // usado por los chips de filtro en index.html
+  visible: true,                      // true = activo público | false = archivado global
   tags: ["Salar de Uyuni", "La Paz", "Laguna Colorada", "Lago Titicaca", "Habitación privada"]
 }
 ```
@@ -56,4 +62,7 @@ Cada viaje dentro de `const TRIPS = [...]` usa los siguientes campos:
 4. **Cálculo por persona (`formatPerPerson`):**
    - Actualmente `formatPerPerson(trip)` en `index.html` divide `minTotalCOP` y `minTotalUSD` por `2`.
    - Si se agrega un viaje con una cantidad distinta de pasajeros, añadir el campo `travelersCount` (ej. `travelersCount: 3`) en ese objeto y actualizar `formatPerPerson(trip)` para dividir por `trip.travelersCount || 2`.
-5. **Sincronización con archivos:** cada `href` listado en `TRIPS` debe corresponder a un archivo `.html` existente en la raíz del proyecto, y cada HTML de viaje en la raíz debe figurar en `TRIPS`.
+5. **Sincronización con archivos:** cada `href` listado en `TRIPS` debe corresponder a un archivo `.html` existente en la raíz del proyecto, y cada HTML de viaje en la raíz debe figurar en `TRIPS` (si está archivado, mantener su entrada con `visible: false`).
+6. **Archivar vs. Eliminar:**
+   - **Archivar globalmente:** cambiar `visible: false` (mantiene el `.html` accesible por link directo y reversible).
+   - **Eliminar definitivamente:** borrar el `.html` tras confirmación del usuario y remover su objeto de `TRIPS`.
