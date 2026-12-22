@@ -1,0 +1,1284 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jamaica · Planificador Interactivo (Enero 2027)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .leaflet-container { font-family: 'Inter', system-ui, sans-serif; z-index: 10; }
+    .hero-fallback {
+      background: linear-gradient(135deg, #064e3b 0%, #047857 45%, #0d9488 75%, #ca8a04 100%);
+    }
+    .card-img-fallback-1 { background: linear-gradient(135deg, #047857, #10b981, #fde68a); }
+    .card-img-fallback-2 { background: linear-gradient(135deg, #0f766e, #0284c7, #a7f3d0); }
+    .card-img-fallback-3 { background: linear-gradient(135deg, #a16207, #eab308, #fef08a); }
+    .custom-pin {
+      display: flex; align-items: center; justify-content: center;
+      width: 28px; height: 28px; border-radius: 9999px;
+      color: #fff; font-weight: 700; font-size: 12px;
+      border: 2.5px solid #fff; box-shadow: 0 3px 10px rgba(15,23,42,0.35);
+    }
+    html { scroll-behavior: smooth; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased overflow-x-hidden pb-16 sm:pb-10">
+
+  <!-- ======================================================================= -->
+  <!-- FIXED TOP BAR (Collapses cleanly with 0px blank gap when hidden)        -->
+  <!-- ======================================================================= -->
+  <header id="top-header" class="fixed top-0 left-0 right-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <a href="./index.html" title="Volver a Mis Viajes" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 text-slate-700 hover:text-emerald-800 text-xs font-bold transition shrink-0">
+          <i data-lucide="arrow-left" class="w-3.5 h-3.5 text-emerald-600"></i>
+          <span class="hidden sm:inline">Mis Viajes</span>
+        </a>
+        <button id="btn-brand-home" type="button" class="flex items-center gap-2 min-w-0 text-left group">
+          <div class="w-8 h-8 rounded-xl bg-emerald-600 group-hover:bg-emerald-700 text-white flex items-center justify-center shadow-sm shrink-0 transition">
+            <i data-lucide="sun" class="w-4 h-4"></i>
+          </div>
+          <div class="truncate">
+            <div class="text-sm font-bold text-slate-900 leading-tight truncate">Jamaica · Ene 2027</div>
+            <div class="text-[11px] text-slate-500 truncate">2 adultos · 12–18 Ene · Datos 22 dic 2026</div>
+          </div>
+        </button>
+      </div>
+
+      <!-- Desktop Controls -->
+      <div class="hidden lg:flex items-center gap-2">
+        <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200" role="group" aria-label="Aeropuerto de origen">
+          <button id="btn-origin-PEI" type="button" class="px-2.5 py-1.5 text-xs font-semibold rounded-md transition">Pereira (PEI)</button>
+          <button id="btn-origin-CLO" type="button" class="px-2.5 py-1.5 text-xs font-semibold rounded-md transition">Cali (CLO)</button>
+        </div>
+
+        <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200" role="group" aria-label="Tipo de tarifa aérea">
+          <button id="btn-tier-copa" type="button" class="px-2.5 py-1.5 text-xs font-semibold rounded-md transition">Copa vía PTY</button>
+          <button id="btn-tier-alt" type="button" class="px-2.5 py-1.5 text-xs font-semibold rounded-md transition">Mixta / SDQ·BOG</button>
+        </div>
+
+        <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200" role="group" aria-label="Moneda">
+          <button id="btn-curr-COP" type="button" class="px-2.5 py-1.5 text-xs font-semibold rounded-md transition">COP</button>
+          <button id="btn-curr-USD" type="button" class="px-2.5 py-1.5 text-xs font-semibold rounded-md transition">USD</button>
+          <button id="btn-curr-JMD" type="button" class="px-2.5 py-1.5 text-xs font-semibold rounded-md transition">JMD</button>
+        </div>
+
+        <button id="btn-share" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition shadow-sm">
+          <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+          <span>Copiar resumen</span>
+        </button>
+
+        <button id="btn-hide-header" type="button" title="Ocultar barra superior" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 text-xs font-semibold transition">
+          <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
+          <span>Ocultar</span>
+        </button>
+      </div>
+
+      <!-- Mobile Compact Actions -->
+      <div class="flex lg:hidden items-center gap-1.5 shrink-0">
+        <button id="btn-mobile-controls" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-800 text-xs font-bold transition">
+          <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-emerald-600"></i>
+          <span id="mobile-pill-summary">CLO · COP</span>
+        </button>
+        <button id="btn-hide-header-mobile" type="button" aria-label="Ocultar barra superior" class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold transition">
+          <i data-lucide="chevron-up" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Collapsible Mobile Controls Drawer -->
+    <div id="mobile-controls-panel" style="display: none;" class="lg:hidden border-t border-slate-200 bg-slate-50 px-4 py-3 space-y-3">
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Origen (Ida y Vuelta)</span>
+          <div class="grid grid-cols-2 rounded-lg bg-white p-0.5 border border-slate-200">
+            <button id="m-origin-PEI" type="button" class="py-1.5 text-xs font-semibold rounded-md transition">PEI</button>
+            <button id="m-origin-CLO" type="button" class="py-1.5 text-xs font-semibold rounded-md transition">CLO</button>
+          </div>
+        </div>
+        <div>
+          <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Moneda</span>
+          <div class="grid grid-cols-3 rounded-lg bg-white p-0.5 border border-slate-200">
+            <button id="m-curr-COP" type="button" class="py-1.5 text-xs font-semibold rounded-md transition">COP</button>
+            <button id="m-curr-USD" type="button" class="py-1.5 text-xs font-semibold rounded-md transition">USD</button>
+            <button id="m-curr-JMD" type="button" class="py-1.5 text-xs font-semibold rounded-md transition">JMD</button>
+          </div>
+        </div>
+      </div>
+      <div class="flex items-end justify-between gap-2">
+        <div class="flex-1">
+          <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Conexión Aérea</span>
+          <div class="grid grid-cols-2 rounded-lg bg-white p-0.5 border border-slate-200">
+            <button id="m-tier-copa" type="button" class="py-1.5 text-xs font-semibold rounded-md transition">Copa PTY</button>
+            <button id="m-tier-alt" type="button" class="py-1.5 text-xs font-semibold rounded-md transition">Mixta/Low</button>
+          </div>
+        </div>
+        <button id="m-btn-share" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-900 text-white text-xs font-bold shadow-sm">
+          <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+          <span>Copiar</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Floating Restore Button (Top-Right) -->
+  <button
+    id="btn-show-header"
+    type="button"
+    style="display: none;"
+    class="fixed top-2.5 right-3 z-50 items-center gap-1.5 px-3.5 py-2 rounded-full bg-slate-900/95 hover:bg-emerald-700 text-white text-xs font-bold shadow-xl ring-2 ring-white/90 transition"
+  >
+    <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-emerald-400"></i>
+    <span>Mostrar barra · <span id="float-pill-label">CLO · COP</span></span>
+    <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-300"></i>
+  </button>
+
+  <!-- Toast -->
+  <div id="toast" style="display: none;" class="fixed bottom-16 right-4 z-50 bg-slate-900 text-white text-sm font-medium px-4 py-3 rounded-xl shadow-lg items-center gap-2 border border-slate-700">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toast-msg">Resumen copiado al portapapeles</span>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MAIN APP SHELL                                                          -->
+  <!-- ======================================================================= -->
+  <div id="app-shell" style="padding-top: 56px;">
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 1: COMPARATOR                                                    -->
+    <!-- ===================================================================== -->
+    <div id="view-compare">
+      <section class="relative overflow-hidden hero-fallback text-white">
+        <img
+          src="https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/Seven_Mile_Beach_Negril_Jamaica.jpg/1280px-Seven_Mile_Beach_Negril_Jamaica.jpg"
+          alt="Playa Seven Mile Beach en Negril, Jamaica"
+          class="absolute inset-0 w-full h-full object-cover opacity-35"
+          onerror="this.style.display='none'"
+        />
+        <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-900/60 to-slate-900/40"></div>
+        <div class="relative max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+          <div class="flex flex-wrap items-center gap-2 mb-3">
+            <a href="./index.html" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-bold transition">
+              <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+              <span>Volver a Mis Viajes</span>
+            </a>
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-semibold">
+              <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+              <span>Verificado por Árbitro Adversarial · Datos verificados el 22 dic 2026</span>
+            </div>
+          </div>
+
+          <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight max-w-3xl leading-tight">
+            Jamaica: Playas de Negril, Cascadas de Ocho Ríos y Cultura Reggae
+          </h1>
+          <p class="mt-2.5 text-slate-100 text-sm sm:text-base max-w-2xl leading-relaxed">
+            Para <strong>2 adultos</strong> del <strong>12 al 18 de enero de 2027</strong> (mínimo 5 días), saliendo y llegando a la misma ciudad (<strong>Cali o Pereira</strong>), con <strong>1 habitación privada con baño privado</strong> y <strong>carry-on de 10 kg</strong>.
+          </p>
+
+          <!-- Macro Strip -->
+          <div class="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-4xl">
+            <div class="bg-white/10 backdrop-blur border border-white/15 rounded-xl p-3">
+              <div class="text-[11px] uppercase tracking-wider text-emerald-200 font-semibold">Mejor Vuelo (2 ad.)</div>
+              <div id="hero-best-flight" class="text-base sm:text-lg font-bold mt-0.5">—</div>
+              <div class="text-[11px] text-slate-200">Ida y vuelta · Carry-on 10 kg</div>
+            </div>
+            <div class="bg-white/10 backdrop-blur border border-white/15 rounded-xl p-3">
+              <div class="text-[11px] uppercase tracking-wider text-emerald-200 font-semibold">Tasa JMD</div>
+              <div class="text-base sm:text-lg font-bold mt-0.5">159 JMD / USD</div>
+              <div class="text-[11px] text-slate-200">Ref. 158.6–159.4 (dic 2026)</div>
+            </div>
+            <div class="bg-white/10 backdrop-blur border border-white/15 rounded-xl p-3">
+              <div class="text-[11px] uppercase tracking-wider text-emerald-200 font-semibold">TRM Referencia</div>
+              <div class="text-base sm:text-lg font-bold mt-0.5">3.406 COP / USD</div>
+              <div class="text-[11px] text-slate-200">Superfinanciera 22 dic 2026</div>
+            </div>
+            <div class="bg-white/10 backdrop-blur border border-white/15 rounded-xl p-3">
+              <div class="text-[11px] uppercase tracking-wider text-amber-200 font-semibold">Clima Enero 2027</div>
+              <div class="text-base sm:text-lg font-bold mt-0.5">Temporada Seca</div>
+              <div class="text-[11px] text-slate-200">28–30 °C · 8–9 h sol/día</div>
+            </div>
+          </div>
+
+          <p class="mt-4 text-[11px] text-emerald-100/90 max-w-3xl">
+            <strong>Transparencia de precios:</strong> Las tarifas aéreas y hoteleras de enero 2027 (temporada alta) son <strong>estimados referenciales verificados el 22 dic 2026</strong>; usa los enlaces pre-parametrizados para confirmar el valor final al reservar. Entradas oficiales (Dunn's River, Bob Marley, Doctor's Cave) y requisitos migratorios están verificados con fuentes vigentes.
+          </p>
+        </div>
+      </section>
+
+      <main class="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-10">
+
+        <!-- SECTION 1: COMPARATOR CARDS -->
+        <section id="comparador" class="space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">Paso 1 · Elige tu Propuesta</span>
+              <h2 class="text-2xl font-extrabold text-slate-900 mt-0.5">Comparador de las 3 Opciones</h2>
+              <p class="text-sm text-slate-600 mt-1">Compara llegar por <strong>Montego Bay (MBJ)</strong> vs. <strong>Kingston (KIN)</strong> y alterna origen <strong>PEI / CLO</strong> desde la barra superior.</p>
+            </div>
+            <div class="inline-flex items-center gap-2 text-xs bg-amber-50 text-amber-900 px-3.5 py-2 rounded-xl border border-amber-200">
+              <i data-lucide="syringe" class="w-4 h-4 text-amber-600 shrink-0"></i>
+              <span><strong>Sin visa (&le;30 días):</strong> Fiebre Amarilla (&ge;10 días antes) + Formulario C5 gratis (QR).</span>
+            </div>
+          </div>
+
+          <div id="cards-container" class="grid grid-cols-1 lg:grid-cols-3 gap-6"></div>
+
+          <!-- Cost Chart -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+            <div class="mb-3">
+              <h3 class="text-base font-bold text-slate-900">Comparativa Visual de Presupuesto Total (2 Adultos)</h3>
+              <p class="text-xs text-slate-500">Todos los rubros incluidos: vuelos, transporte Knutsford Express/taxis, hospedaje privado, entradas/tours y alimentación.</p>
+            </div>
+            <div class="relative h-64 sm:h-72">
+              <canvas id="costChart"></canvas>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 2: SOLO VUELOS ANALYSIS -->
+        <section id="analisis-rutas" class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-5">
+          <div class="space-y-2">
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold">
+              <i data-lucide="plane" class="w-3.5 h-3.5"></i>
+              <span>Comparativa SOLO vuelos (2 adultos · carry-on 10 kg · referencia 22 dic 2026)</span>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">¿Montego Bay (MBJ) o Kingston (KIN)? Y ¿5 días vs. 7 días?</h2>
+            <p class="text-xs sm:text-sm text-slate-600">Los valores de este cuadro corresponden <strong>únicamente a tiquetes aéreos ida y vuelta para 2 adultos</strong> (sin hoteles, buses ni tours). Se compara siempre saliendo y llegando a la misma ciudad:</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Sub-card A: MBJ vs KIN -->
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+              <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                  <i data-lucide="plane-landing" class="w-4 h-4"></i>
+                </div>
+                <div>
+                  <h3 class="text-sm font-extrabold text-slate-900">1. Solo vuelos: Kingston (KIN) vs. Montego Bay (MBJ)</h3>
+                  <p class="text-[11px] text-slate-500">Ventana 12–18 Ene 2027 (7D/6N) · 2 adultos</p>
+                </div>
+              </div>
+              <div class="space-y-2 text-xs">
+                <div class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-emerald-50 border border-emerald-200">
+                  <div class="min-w-0">
+                    <span class="font-bold text-emerald-900 block">CLO ↔ Kingston (KIN) · Mixta/Arajet (Op. 2)</span>
+                    <span class="text-[11px] text-emerald-700">Más barato · Solo vuelos (2 adultos) · Ideal para Ocho Ríos</span>
+                  </div>
+                  <span class="font-extrabold text-emerald-900 shrink-0" data-flight-ref="910">—</span>
+                </div>
+                <div class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-white border border-slate-200">
+                  <div class="min-w-0">
+                    <span class="font-bold text-slate-800 block">CLO ↔ Kingston (KIN) · Copa vía PTY (diario)</span>
+                    <span class="text-[11px] text-slate-500">Solo vuelos (2 adultos) · +$70 USD vs. Mixta, 1 escala protegida</span>
+                  </div>
+                  <span class="font-bold text-slate-800 shrink-0" data-flight-ref="980">—</span>
+                </div>
+                <div class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-white border border-slate-200">
+                  <div class="min-w-0">
+                    <span class="font-bold text-slate-800 block">CLO ↔ Montego Bay (MBJ) · Copa vía PTY (Op. 1)</span>
+                    <span class="text-[11px] text-slate-500">Solo vuelos (2 adultos) · Evita ~9 h de bus si vas a Negril</span>
+                  </div>
+                  <span class="font-bold text-slate-800 shrink-0" data-flight-ref="1180">—</span>
+                </div>
+                <div class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-white border border-slate-200">
+                  <div class="min-w-0">
+                    <span class="font-bold text-slate-800 block">PEI ↔ KIN / MBJ · Copa vía PTY</span>
+                    <span class="text-[11px] text-slate-500">Solo vuelos (2 adultos) · +$80–100 USD vs. Cali</span>
+                  </div>
+                  <span class="font-bold text-slate-800 shrink-0"><span data-flight-ref="1080">—</span> / <span data-flight-ref="1260">—</span></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Sub-card B: Ventanas cortas vs completas -->
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+              <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                  <i data-lucide="calendar-days" class="w-4 h-4"></i>
+                </div>
+                <div>
+                  <h3 class="text-sm font-extrabold text-slate-900">2. Solo vuelos: 7D (12–18 Ene) vs. 5D (13–17 Ene)</h3>
+                  <p class="text-[11px] text-slate-500">Regresar el lunes 18 es más económico que el domingo 17</p>
+                </div>
+              </div>
+              <div class="space-y-2 text-xs">
+                <div class="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 space-y-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-bold text-emerald-900">Mar 12 – Lun 18 Ene (MBJ · Copa CLO)</span>
+                    <span class="font-extrabold text-emerald-900 shrink-0" data-flight-ref="1180">—</span>
+                  </div>
+                  <p class="text-[11px] text-emerald-800">Solo vuelos (2 adultos): 2 días extra en playa pagando menos tiquete.</p>
+                </div>
+                <div class="p-2.5 rounded-lg bg-white border border-slate-200 space-y-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-bold text-slate-900">Mié 13 – Dom 17 Ene (MBJ · Copa CLO · 5D)</span>
+                    <span class="font-extrabold text-rose-700 shrink-0" data-flight-ref="1280">—</span>
+                  </div>
+                  <p class="text-[11px] text-slate-600">Solo vuelos (2 adultos): +$100 USD más caro por demanda de regreso dominical.</p>
+                </div>
+                <div class="p-2.5 rounded-lg bg-white border border-slate-200 space-y-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-bold text-slate-900">Mié 13 – Dom 17 Ene (MBJ · Copa PEI · 5D)</span>
+                    <span class="font-bold text-rose-700 shrink-0" data-flight-ref="1360">—</span>
+                  </div>
+                  <p class="text-[11px] text-slate-600">Solo vuelos (2 adultos): opción más costosa entre todas las ventanas analizadas.</p>
+                </div>
+                <div class="flex flex-wrap gap-3 pt-1">
+                  <a href="https://www.google.com/travel/flights?q=Flights+from+CLO+to+MBJ+on+2027-01-12+through+2027-01-18+2+adults&curr=COP&hl=es" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 hover:underline">
+                    <span>Buscar CLO ↔ MBJ</span>
+                    <i data-lucide="external-link" class="w-3 h-3"></i>
+                  </a>
+                  <a href="https://www.google.com/travel/flights?q=Flights+from+CLO+to+KIN+on+2027-01-12+through+2027-01-18+2+adults&curr=COP&hl=es" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 hover:underline">
+                    <span>Buscar CLO ↔ KIN</span>
+                    <i data-lucide="external-link" class="w-3 h-3"></i>
+                  </a>
+                  <a href="https://www.google.com/travel/flights?q=Flights+from+PEI+to+MBJ+on+2027-01-12+through+2027-01-18+2+adults&curr=COP&hl=es" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 hover:underline">
+                    <span>Buscar PEI ↔ MBJ</span>
+                    <i data-lucide="external-link" class="w-3 h-3"></i>
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 3: ADVERSARIAL REFEREE AUDIT (Collapsed by default) -->
+        <section id="arbitro" class="bg-slate-900 text-white rounded-2xl p-5 sm:p-6 shadow-md">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-400">
+                  <i data-lucide="gavel" class="w-4 h-4"></i>
+                  <span>Dictamen del Árbitro Adversarial</span>
+                </span>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-500/15 border border-emerald-400/40 text-emerald-300">APROBADO · 8/8</span>
+              </div>
+              <h2 class="text-lg sm:text-xl font-extrabold">Auditoría Crítica de Veracidad, Riesgos y Costo-Beneficio</h2>
+              <p class="text-xs text-slate-300">8 verificaciones de migración, rutas MBJ vs. KIN, transporte terrestre, divisas y sumas exactas (22 dic 2026).</p>
+            </div>
+            <button id="btn-toggle-audit" type="button" aria-expanded="false" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs sm:text-sm font-bold transition shrink-0">
+              <span id="audit-toggle-label">Ver auditoría completa</span>
+              <i id="audit-toggle-icon" data-lucide="chevron-down" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <div id="audit-body" style="display: none;" class="mt-5 pt-5 border-t border-slate-700/80">
+            <div id="audit-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+          </div>
+        </section>
+
+        <!-- SECTION 4: INTERACTIVE CHECKLIST -->
+        <section id="checklist" class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">Preparación Práctica</span>
+              <h2 class="text-xl font-extrabold text-slate-900 mt-0.5">Checklist Interactivo · Jamaica en Enero</h2>
+            </div>
+            <div class="flex items-center gap-3">
+              <div class="w-36 h-2.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+                <div id="checklist-bar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+              </div>
+              <span id="checklist-pct" class="text-xs font-bold text-slate-700">0/8</span>
+            </div>
+          </div>
+          <div id="checklist-items" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </section>
+      </main>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 2: UNIFIED DETAIL VIEW                                           -->
+    <!-- ===================================================================== -->
+    <div id="view-detail" style="display: none;">
+      <main class="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <button id="btn-back-compare" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs sm:text-sm font-bold shadow-sm transition">
+            <i data-lucide="arrow-left" class="w-4 h-4 text-emerald-600"></i>
+            <span>Volver al Comparador</span>
+          </button>
+
+          <div class="inline-flex rounded-xl bg-white p-1 border border-slate-200 shadow-sm">
+            <button id="detail-switch-1" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold transition">Opción 1</button>
+            <button id="detail-switch-2" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold transition">Opción 2</button>
+            <button id="detail-switch-3" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold transition">Opción 3</button>
+          </div>
+        </div>
+
+        <div id="detail-hero-card" class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm"></div>
+
+        <!-- 3 Synchronized Tabs -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-1.5 shadow-sm grid grid-cols-3 gap-1.5">
+          <button id="subtab-btn-itinerary" type="button" class="flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition">
+            <i data-lucide="calendar-clock" class="w-4 h-4 shrink-0"></i>
+            <span>Itinerario</span>
+          </button>
+          <button id="subtab-btn-map" type="button" class="flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition">
+            <i data-lucide="map-pin" class="w-4 h-4 shrink-0"></i>
+            <span>Mapa</span>
+          </button>
+          <button id="subtab-btn-costs" type="button" class="flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition">
+            <i data-lucide="receipt" class="w-4 h-4 shrink-0"></i>
+            <span>Costos y Links</span>
+          </button>
+        </div>
+
+        <!-- PANEL 1: ITINERARY -->
+        <div id="panel-itinerary" class="space-y-6">
+          <div id="detail-flight-box" class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm"></div>
+          <div id="timeline-container" class="space-y-4"></div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+              <div class="flex items-center gap-2 mb-4">
+                <i data-lucide="bed-double" class="w-5 h-5 text-emerald-600"></i>
+                <h3 class="text-base font-bold text-slate-900">Hospedajes Propuestos (1 hab. privada · baño privado)</h3>
+              </div>
+              <div id="hotels-container" class="space-y-3"></div>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+              <div class="flex items-center gap-2 mb-4">
+                <i data-lucide="utensils" class="w-5 h-5 text-amber-600"></i>
+                <h3 class="text-base font-bold text-slate-900">Alimentación Genérica y Gastronomía Local</h3>
+              </div>
+              <div id="food-container" class="space-y-3"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PANEL 2: MAP -->
+        <div id="panel-map" style="display: none;" class="space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+            <div class="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-base font-bold text-slate-900">Mapa Interactivo de la Ruta</h3>
+                <p class="text-xs text-slate-500">Toca cualquier parada para enfocarla en el mapa.</p>
+              </div>
+              <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200 text-xs">
+                <button id="map-style-street" type="button" class="px-3 py-1 rounded-md font-semibold transition">Callejero</button>
+                <button id="map-style-sat" type="button" class="px-3 py-1 rounded-md font-semibold transition">Satélite</button>
+              </div>
+            </div>
+            <div id="trip-map" class="w-full h-[380px] sm:h-[460px]"></div>
+          </div>
+          <div id="map-stops-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </div>
+
+        <!-- PANEL 3: COSTS & LINKS -->
+        <div id="panel-costs" style="display: none;" class="space-y-5">
+          <div id="costs-summary-cards" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+          <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+            <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-base font-bold text-slate-900">Desglose Exacto por Categoría (2 Adultos)</h3>
+                <p class="text-xs text-slate-500">Los totales se calculan dinámicamente sumando cada rubro mostrado abajo.</p>
+              </div>
+              <span id="costs-total-pill" class="px-3 py-1.5 rounded-full bg-slate-900 text-white text-xs font-extrabold">—</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs sm:text-sm">
+                <thead class="bg-slate-50 text-slate-600 text-[11px] uppercase tracking-wider border-b border-slate-200">
+                  <tr>
+                    <th class="px-4 py-3 font-bold">Categoría / Concepto</th>
+                    <th class="px-4 py-3 font-bold">Proveedor / Fuente</th>
+                    <th class="px-4 py-3 font-bold text-right">Valor (2 adultos)</th>
+                    <th class="px-4 py-3 font-bold text-right">Enlace</th>
+                  </tr>
+                </thead>
+                <tbody id="costs-table-body" class="divide-y divide-slate-100"></tbody>
+                <tfoot class="bg-slate-50 font-extrabold text-slate-900 border-t-2 border-slate-200">
+                  <tr>
+                    <td colspan="2" class="px-4 py-3">TOTAL ESTIMADO (2 adultos)</td>
+                    <td id="costs-table-total" class="px-4 py-3 text-right">—</td>
+                    <td class="px-4 py-3 text-right text-[11px] font-medium text-slate-500" id="costs-table-pp">—</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+          <div id="official-links-box" class="bg-emerald-50 rounded-2xl border border-emerald-200 p-4 sm:p-5 space-y-2.5"></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <footer class="border-t border-slate-200 bg-white mt-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5 text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-2">
+      <div><strong>AndrewTrips</strong> · Plan Jamaica (Ene 2027) · Datos verificados el 22 dic 2026.</div>
+      <div class="text-slate-400">TRM 3.406 COP · 159 JMD por USD · 2 adultos</div>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // DATA & EXCHANGE RATES (Verified 22 dic 2026)
+    // =========================================================================
+    const RATES = {
+      COP: 3406,  // Superfinanciera ref 22 dic 2026 (3,405.82)
+      USD: 1,
+      JMD: 159    // Ref 158.58 - 159.44 JMD / USD
+    };
+
+    const FLIGHT_DATA = {
+      opt1: {
+        CLO: {
+          copa: { total: 1180, carrier: "Copa Airlines vía PTY (diario)", duration: "4h50–6h10 por tramo", bag: "Carry-on 10 kg incl. (Economy Basic)", route: "CLO ↔ MBJ", url: "https://www.google.com/travel/flights?q=Flights+from+CLO+to+MBJ+on+2027-01-12+through+2027-01-18+2+adults&curr=COP&hl=es" },
+          alt:  { total: 1120, carrier: "Mixta / Low-cost vía BOG o SDQ", duration: "7h–11h por tramo", bag: "Carry-on 10 kg incl.", route: "CLO ↔ MBJ", url: "https://www.google.com/travel/flights?q=Flights+from+CLO+to+MBJ+on+2027-01-12+through+2027-01-18+2+adults&curr=COP&hl=es" }
+        },
+        PEI: {
+          copa: { total: 1260, carrier: "Copa Airlines vía PTY (diario)", duration: "5h20–7h por tramo", bag: "Carry-on 10 kg incl. (Economy Basic)", route: "PEI ↔ MBJ", url: "https://www.google.com/travel/flights?q=Flights+from+PEI+to+MBJ+on+2027-01-12+through+2027-01-18+2+adults&curr=COP&hl=es" },
+          alt:  { total: 1220, carrier: "Mixta / Avianca + conexión", duration: "8h–12h por tramo", bag: "Carry-on 10 kg incl.", route: "PEI ↔ MBJ", url: "https://www.google.com/travel/flights?q=Flights+from+PEI+to+MBJ+on+2027-01-12+through+2027-01-18+2+adults&curr=COP&hl=es" }
+        }
+      },
+      opt2: {
+        CLO: {
+          copa: { total: 980, carrier: "Copa Airlines vía PTY (diario)", duration: "4h45–6h por tramo", bag: "Carry-on 10 kg incl. (Economy Basic)", route: "CLO ↔ KIN", url: "https://www.google.com/travel/flights?q=Flights+from+CLO+to+KIN+on+2027-01-12+through+2027-01-18+2+adults&curr=COP&hl=es" },
+          alt:  { total: 910, carrier: "Arajet vía SDQ / Mixta", duration: "6h30–10h por tramo", bag: "Carry-on 10 kg incl.", route: "CLO ↔ KIN", url: "https://www.google.com/travel/flights?q=Flights+from+CLO+to+KIN+on+2027-01-12+through+2027-01-18+2+adults&curr=COP&hl=es" }
+        },
+        PEI: {
+          copa: { total: 1080, carrier: "Copa Airlines vía PTY (diario)", duration: "5h15–6h45 por tramo", bag: "Carry-on 10 kg incl. (Economy Basic)", route: "PEI ↔ KIN", url: "https://www.google.com/travel/flights?q=Flights+from+PEI+to+KIN+on+2027-01-12+through+2027-01-18+2+adults&curr=COP&hl=es" },
+          alt:  { total: 1020, carrier: "Mixta vía BOG o SDQ", duration: "8h–12h por tramo", bag: "Carry-on 10 kg incl.", route: "PEI ↔ KIN", url: "https://www.google.com/travel/flights?q=Flights+from+PEI+to+KIN+on+2027-01-12+through+2027-01-18+2+adults&curr=COP&hl=es" }
+        }
+      },
+      opt3: {
+        CLO: {
+          copa: { total: 1280, carrier: "Copa Airlines vía PTY (diario)", duration: "4h50–6h10 por tramo", bag: "Carry-on 10 kg incl. (Economy Basic)", route: "CLO ↔ MBJ", url: "https://www.google.com/travel/flights?q=Flights+from+CLO+to+MBJ+on+2027-01-13+through+2027-01-17+2+adults&curr=COP&hl=es" },
+          alt:  { total: 1210, carrier: "Mixta vía BOG o SDQ", duration: "7h–11h por tramo", bag: "Carry-on 10 kg incl.", route: "CLO ↔ MBJ", url: "https://www.google.com/travel/flights?q=Flights+from+CLO+to+MBJ+on+2027-01-13+through+2027-01-17+2+adults&curr=COP&hl=es" }
+        },
+        PEI: {
+          copa: { total: 1360, carrier: "Copa Airlines vía PTY (diario)", duration: "5h20–7h por tramo", bag: "Carry-on 10 kg incl. (Economy Basic)", route: "PEI ↔ MBJ", url: "https://www.google.com/travel/flights?q=Flights+from+PEI+to+MBJ+on+2027-01-13+through+2027-01-17+2+adults&curr=COP&hl=es" },
+          alt:  { total: 1310, carrier: "Mixta / Avianca + conexión", duration: "8h–12h por tramo", bag: "Carry-on 10 kg incl.", route: "PEI ↔ MBJ", url: "https://www.google.com/travel/flights?q=Flights+from+PEI+to+MBJ+on+2027-01-13+through+2027-01-17+2+adults&curr=COP&hl=es" }
+        }
+      }
+    };
+
+    const OPTIONS = [
+      {
+        id: 1,
+        flightKey: "opt1",
+        badge: "Recomendada · Playas y Costo-Beneficio",
+        badgeClass: "bg-emerald-100 text-emerald-800 border-emerald-200",
+        title: "Montego Bay (2N) + Negril Seven Mile Beach (4N)",
+        subtitle: "Las mejores playas de arena blanca, laguna bioluminiscente y balsa en río",
+        dates: "Mar 12 – Lun 18 Ene 2027 (7D / 6N · vía MBJ)",
+        fallbackClass: "card-img-fallback-1",
+        img: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/Seven_Mile_Beach_Negril_Jamaica.jpg/1280px-Seven_Mile_Beach_Negril_Jamaica.jpg",
+        highlights: [
+          "Sin alquilar auto (conducción a la izquierda): Knutsford Express seguro",
+          "Doctor's Cave Beach + Luminous Lagoon nocturna + Martha Brae Rafting",
+          "4 noches directamente sobre Seven Mile Beach (Negril) y Rick's Café"
+        ],
+        hotels: [
+          { city: "Montego Bay · Hip Strip (2N)", name: "Altamont West Hotel", type: "1 hab. privada · baño privado · piscina y spa", totalUSD: 310, note: "~$155/n imp. incl. (ref. ene 2027)", url: "https://www.altamontwesthotel.com/" },
+          { city: "Negril · Seven Mile Beach (4N)", name: "Travellers Beach Resort", type: "1 hab. privada · baño privado · frente a la playa", totalUSD: 580, note: "~$145/n imp. incl. (ref. ene 2027)", url: "https://www.booking.com/searchresults.html?ss=Travellers+Beach+Resort+Negril&checkin=2027-01-14&checkout=2027-01-18&group_adults=2&no_rooms=1" }
+        ],
+        foodNote: "Presupuesto genérico de $75 USD/día para 2 adultos (7 días = $525 USD) aprovechando comida típica jamaiquina (jerk chicken, patties, rice & peas) y cenas frente a la playa.",
+        foodTips: [
+          "Los 'jerk centers' y panaderías locales (patties) ofrecen almuerzos abundantes por $8–12 USD/persona.",
+          "En Negril, las cenas frente a Seven Mile Beach rondan $20–30 USD/persona.",
+          "Lleva billetes pequeños en USD o JMD para taxis locales y puestos de fruta."
+        ],
+        costs: [
+          { cat: "Hospedaje", item: "Altamont West Hotel (2N · Hip Strip)", provider: "altamontwesthotel.com (ref.)", usd: 310, url: "https://www.altamontwesthotel.com/" },
+          { cat: "Hospedaje", item: "Travellers Beach Resort (4N · Seven Mile Beach)", provider: "Booking.com (ref.)", usd: 580, url: "https://www.booking.com/searchresults.html?ss=Travellers+Beach+Resort+Negril&checkin=2027-01-14&checkout=2027-01-18&group_adults=2&no_rooms=1" },
+          { cat: "Transporte", item: "Taxis aeropuerto MBJ ida/vuelta + terminales", provider: "Tarifa local oficial", usd: 60, url: "https://www.visitjamaica.com/plan-your-trip/getting-around/" },
+          { cat: "Transporte", item: "Knutsford Express MBJ ↔ Negril (2 ad. ida/vuelta)", provider: "knutsfordexpress.com (~$22/t)", usd: 88, url: "https://www.knutsfordexpress.com/" },
+          { cat: "Transporte", item: "Taxis locales en Negril / Rick's Café", provider: "Route taxis / privados", usd: 50, url: "https://www.visitjamaica.com/plan-your-trip/getting-around/" },
+          { cat: "Tours y Tasas", item: "Doctor's Cave Beach ($8 × 2 adultos)", provider: "doctorscavebathingclub.com", usd: 16, url: "https://www.doctorscavebathingclub.com/" },
+          { cat: "Tours y Tasas", item: "Luminous Lagoon nocturna con traslado desde MBJ (2 ad.)", provider: "glisteningwaters.com (ref.)", usd: 120, url: "https://www.glisteningwaters.com/" },
+          { cat: "Tours y Tasas", item: "Martha Brae Bamboo Rafting (1 balsa para 2 adultos)", provider: "Oficial / ref. $90–110", usd: 100, url: "https://www.visitjamaica.com/things-to-do/" },
+          { cat: "Alimentación", item: "Alimentación genérica (7 días × $75 USD / 2 adultos)", provider: "Estimado diario genérico", usd: 525, url: null }
+        ],
+        timeline: [
+          { day: "Día 1 · Mar 12 Ene", title: "Llegada a Montego Bay (MBJ) · Hip Strip", items: ["Llegada a MBJ con código QR del formulario C5 y carné de Fiebre Amarilla.", "Taxi a Altamont West Hotel (10 min). Caminata por el Hip Strip y cena local."] },
+          { day: "Día 2 · Mié 13 Ene", title: "Doctor's Cave Beach & Luminous Lagoon", items: ["Mañana en Doctor's Cave Beach ($8/p): aguas calmas y transparentes.", "Al caer la noche: excursión a Luminous Lagoon en Falmouth (bioluminiscencia natural en el agua)."] },
+          { day: "Día 3 · Jue 14 Ene", title: "Martha Brae Rafting & Traslado a Negril", items: ["Mañana de balsa de bambú por el río Martha Brae (1 balsa para 2 adultos).", "Por la tarde: bus Knutsford Express MBJ → Negril (~1h45). Check-in en Travellers Beach Resort."] },
+          { day: "Día 4 · Vie 15 Ene", title: "Seven Mile Beach & Atardecer en Rick's Café", items: ["Mañana de relax en 11 km de arena blanca en Seven Mile Beach.", "Tarde en los acantilados de West End (Rick's Café, entrada libre) para ver clavadistas y puesta de sol."] },
+          { day: "Día 5 · Sáb 16 Ene", title: "Día de Playa, Snorkel & Música en Vivo", items: ["Posibilidad de snorkel en el arrecife o caminata completa por la bahía hasta los hoteles boutique del norte.", "Noche de música reggae frente al mar en Negril."] },
+          { day: "Día 6 · Dom 17 Ene", title: "Último Día Completo en el Caribe", items: ["Mañana tranquila de mar, almuerzo de jerk chicken y compras de café Blue Mountain."] },
+          { day: "Día 7 · Lun 18 Ene", title: "Knutsford Express Negril → MBJ & Regreso", items: ["Salida en bus con mínimo 4h30 de margen antes del vuelo internacional MBJ → CLO / PEI."] }
+        ],
+        stops: [
+          { n: 1, name: "Aeropuerto MBJ", desc: "Llegada y salida internacional", lat: 18.5037, lng: -77.9134, color: "#047857" },
+          { n: 2, name: "Doctor's Cave / Altamont", desc: "Montego Bay (2N)", lat: 18.4864, lng: -77.9261, color: "#059669" },
+          { n: 3, name: "Luminous Lagoon", desc: "Bioluminiscencia (Falmouth)", lat: 18.4878, lng: -77.6383, color: "#0d9488" },
+          { n: 4, name: "Martha Brae River", desc: "Balsa de bambú (2 ad.)", lat: 18.4728, lng: -77.6494, color: "#0284c7" },
+          { n: 5, name: "Seven Mile Beach", desc: "Travellers Beach (4N)", lat: 18.2889, lng: -78.3422, color: "#10b981" },
+          { n: 6, name: "Rick's Café (West End)", desc: "Acantilados y atardecer", lat: 18.2504, lng: -78.3627, color: "#ca8a04" }
+        ]
+      },
+      {
+        id: 2,
+        flightKey: "opt2",
+        badge: "Más Económica en Vuelos · Cascadas + Cultura",
+        badgeClass: "bg-sky-100 text-sky-800 border-sky-200",
+        title: "Kingston (2N) + Ocho Ríos (4N) vía KIN",
+        subtitle: "Museo Bob Marley, Dunn's River Falls, Blue Hole y Luminous Lagoon",
+        dates: "Mar 12 – Lun 18 Ene 2027 (7D / 6N · vía KIN)",
+        fallbackClass: "card-img-fallback-2",
+        img: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/19/Dunns_River_Falls_Ocho_Rios_Jamaica.jpg/1280px-Dunns_River_Falls_Ocho_Rios_Jamaica.jpg",
+        highlights: [
+          "Vuelos $200 USD más baratos que MBJ (desde $910 USD / 2 ad. en CLO)",
+          "Desayuno incluido en ambos hoteles (New Kingston + acantilados Ocho Ríos)",
+          "Dunn's River Falls + Blue Hole + Museo Bob Marley + Luminous Lagoon"
+        ],
+        hotels: [
+          { city: "Kingston · New Kingston (2N)", name: "Altamont Court Hotel", type: "1 hab. privada · baño privado · desayuno incl.", totalUSD: 280, note: "~$140/n imp. incl. (ref. ene 2027)", url: "https://www.booking.com/searchresults.html?ss=Altamont+Court+Hotel+Kingston&checkin=2027-01-12&checkout=2027-01-14&group_adults=2&no_rooms=1" },
+          { city: "Ocho Ríos · Costa Norte (4N)", name: "Hibiscus Lodge Hotel", type: "1 hab. privada · baño privado · desayuno incl.", totalUSD: 640, note: "~$160/n imp. incl. (ref. ene 2027)", url: "https://www.hibiscusjamaica.com/" }
+        ],
+        foodNote: "Presupuesto genérico de $70 USD/día para 2 adultos (7 días = $490 USD), menor porque ambos hoteles incluyen desayuno.",
+        foodTips: [
+          "En Kingston, Devon House es clásico para helados y patties jamaiquinos.",
+          "En Ocho Ríos, Scotchies es famoso por jerk chicken/pork servido en hoja de pimento."
+        ],
+        costs: [
+          { cat: "Hospedaje", item: "Altamont Court Hotel (2N · desayuno incl.)", provider: "Booking.com (ref.)", usd: 280, url: "https://www.booking.com/searchresults.html?ss=Altamont+Court+Hotel+Kingston&checkin=2027-01-12&checkout=2027-01-14&group_adults=2&no_rooms=1" },
+          { cat: "Hospedaje", item: "Hibiscus Lodge Hotel (4N · desayuno incl.)", provider: "hibiscusjamaica.com (ref.)", usd: 640, url: "https://www.hibiscusjamaica.com/" },
+          { cat: "Transporte", item: "Taxis aeropuerto KIN ida y vuelta", provider: "Tarifa local", usd: 80, url: "https://www.visitjamaica.com/plan-your-trip/getting-around/" },
+          { cat: "Transporte", item: "Knutsford Express KIN ↔ Ocho Ríos (2 ad. ida/vuelta)", provider: "knutsfordexpress.com (~$25/t)", usd: 100, url: "https://www.knutsfordexpress.com/" },
+          { cat: "Transporte", item: "Taxis locales en Ocho Ríos", provider: "Tarifa local", usd: 60, url: "https://www.visitjamaica.com/plan-your-trip/getting-around/" },
+          { cat: "Tours y Tasas", item: "Bob Marley Museum ($25 × 2 adultos)", provider: "bobmarleymuseum.com", usd: 50, url: "https://www.bobmarleymuseum.com/" },
+          { cat: "Tours y Tasas", item: "Dunn's River Falls ($25 × 2 + zapatos/lockers $20)", provider: "dunnsriverfallsja.com", usd: 70, url: "https://www.dunnsriverfallsja.com/" },
+          { cat: "Tours y Tasas", item: "Blue Hole / Island Gully Falls ($25 × 2 + taxi $40)", provider: "Entrada en taquilla + taxi", usd: 90, url: "https://www.visitjamaica.com/things-to-do/" },
+          { cat: "Tours y Tasas", item: "Luminous Lagoon desde Ocho Ríos (tour nocturno 2 ad.)", provider: "glisteningwaters.com (ref.)", usd: 150, url: "https://www.glisteningwaters.com/" },
+          { cat: "Alimentación", item: "Alimentación genérica (7 días × $70 USD / 2 adultos)", provider: "Estimado diario genérico", usd: 490, url: null }
+        ],
+        timeline: [
+          { day: "Día 1 · Mar 12 Ene", title: "Llegada a Kingston (KIN) · New Kingston", items: ["Llegada a KIN con código QR C5 y Fiebre Amarilla. Check-in en Altamont Court Hotel.", "Tarde relajada en Emancipation Park y cena típica."] },
+          { day: "Día 2 · Mié 13 Ene", title: "Bob Marley Museum & Devon House", items: ["Tour guiado en el Museo Bob Marley (56 Hope Road, $25/p).", "Tarde en Devon House (arquitectura histórica y helados locales)."] },
+          { day: "Día 3 · Jue 14 Ene", title: "Autopista a Ocho Ríos (Knutsford Express)", items: ["Bus cómodo KIN → Ocho Ríos (~1h15 por la autopista Norte-Sur).", "Check-in en Hibiscus Lodge Hotel (piscina sobre el acantilado)."] },
+          { day: "Día 4 · Vie 15 Ene", title: "Dunn's River Falls & Playa", items: ["Llegada temprano (8:30 AM) para escalar las cascadas sin filas de cruceros (lleva zapatos acuáticos).", "Tarde en el centro y playa local."] },
+          { day: "Día 5 · Sáb 16 Ene", title: "Blue Hole (Island Gully Falls) & Luminous Lagoon", items: ["Mañana de pozas turquesa y saltos en Blue Hole.", "Noche: excursión a la laguna bioluminiscente Luminous Lagoon (~1h por trayecto)."] },
+          { day: "Día 6 · Dom 17 Ene", title: "Día de Descanso frente al Mar Caribe", items: ["Piscina sobre el acantilado, cala privada o visita a playas cercanas de Ocho Ríos."] },
+          { day: "Día 7 · Lun 18 Ene", title: "Ocho Ríos → Kingston (KIN) & Regreso", items: ["Bus Knutsford Express de vuelta a Kingston con margen amplio para vuelo internacional."] }
+        ],
+        stops: [
+          { n: 1, name: "Aeropuerto KIN", desc: "Llegada y salida internacional", lat: 17.9357, lng: -76.7875, color: "#047857" },
+          { n: 2, name: "Bob Marley Museum", desc: "New Kingston (2N)", lat: 18.0196, lng: -76.7798, color: "#ca8a04" },
+          { n: 3, name: "Hibiscus Lodge", desc: "Ocho Ríos (4N)", lat: 18.4106, lng: -77.1011, color: "#0f766e" },
+          { n: 4, name: "Dunn's River Falls", desc: "Cascadas escalables ($25/p)", lat: 18.4136, lng: -77.1369, color: "#0284c7" },
+          { n: 5, name: "Blue Hole", desc: "Pozas naturales ($25/p)", lat: 18.3662, lng: -77.0439, color: "#0ea5e9" },
+          { n: 6, name: "Luminous Lagoon", desc: "Excursión nocturna", lat: 18.4878, lng: -77.6383, color: "#0d9488" }
+        ]
+      },
+      {
+        id: 3,
+        flightKey: "opt3",
+        badge: "Boutique Compacta · 5D/4N",
+        badgeClass: "bg-amber-100 text-amber-800 border-amber-200",
+        title: "Escapada Boutique a Negril (CocoLaPalm · 4N)",
+        subtitle: "Traslado privado directo desde MBJ a uno de los hoteles boutique favoritos",
+        dates: "Mié 13 – Dom 17 Ene 2027 (5D / 4N · vía MBJ)",
+        fallbackClass: "card-img-fallback-3",
+        img: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Negril_cliffs_Jamaica.jpg/1280px-Negril_cliffs_Jamaica.jpg",
+        highlights: [
+          "1 solo hotel boutique en primera línea de Seven Mile Beach (CocoLaPalm)",
+          "Traslado privado JUTA ida/vuelta desde MBJ (sin esperas)",
+          "Ritmo relajado ideal para desconectar 5 días completos en playa"
+        ],
+        hotels: [
+          { city: "Negril · Seven Mile Beach (4N)", name: "CocoLaPalm Seaside Resort", type: "1 hab. boutique privada · baño privado · playa y piscinas", totalUSD: 900, note: "~$225/n imp. incl. (ref. ene 2027)", url: "https://www.booking.com/searchresults.html?ss=CocoLaPalm+Seaside+Resort+Negril&checkin=2027-01-13&checkout=2027-01-17&group_adults=2&no_rooms=1" }
+        ],
+        foodNote: "Presupuesto genérico de $85 USD/día para 2 adultos (5 días = $425 USD) en restaurantes sobre la arena y bares locales de Negril.",
+        foodTips: [
+          "Disfruta de los almuerzos y desayunos frente a la playa sin desplazarte lejos.",
+          "Los restaurantes en West End Cliffs tienen vistas inolvidables al atardecer."
+        ],
+        costs: [
+          { cat: "Hospedaje", item: "CocoLaPalm Seaside Resort (4N · boutique frente al mar)", provider: "Booking.com (ref.)", usd: 900, url: "https://www.booking.com/searchresults.html?ss=CocoLaPalm+Seaside+Resort+Negril&checkin=2027-01-13&checkout=2027-01-17&group_adults=2&no_rooms=1" },
+          { cat: "Transporte", item: "Traslado privado JUTA MBJ ↔ Negril ida/vuelta (2 ad.)", provider: "JUTA Tours (tarifa real 2 pax)", usd: 220, url: "https://www.jutatoursja.com/" },
+          { cat: "Transporte", item: "Taxis locales Negril / West End", provider: "Taxis locales", usd: 30, url: "https://www.visitjamaica.com/plan-your-trip/getting-around/" },
+          { cat: "Tours y Tasas", item: "Catamarán y snorkel arrecife Negril + parada Rick's Café (2 ad.)", provider: "Ref. operador local", usd: 140, url: "https://www.visitjamaica.com/things-to-do/" },
+          { cat: "Alimentación", item: "Alimentación genérica (5 días × $85 USD / 2 adultos)", provider: "Estimado diario genérico", usd: 425, url: null }
+        ],
+        timeline: [
+          { day: "Día 1 · Mié 13 Ene", title: "MBJ → Traslado Privado a Negril", items: ["Llegada a MBJ, recogida en escritorio oficial JUTA. Traslado directo (~1h30) a CocoLaPalm en Seven Mile Beach."] },
+          { day: "Día 2 · Jue 14 Ene", title: "Día de Playa en Seven Mile Beach", items: ["Caminata por la bahía, descanso bajo palmeras y atardecer en el hotel."] },
+          { day: "Día 3 · Vie 15 Ene", title: "Catamarán, Snorkel & Rick's Café", items: ["Paseo en catamarán al arrecife y llegada por mar a los acantilados de West End / Rick's Café."] },
+          { day: "Día 4 · Sáb 16 Ene", title: "Desconexión Total & Cena de Despedida", items: ["Mañana de piscina/mar, tarde de masaje opcional o compras artesanales locales."] },
+          { day: "Día 5 · Dom 17 Ene", title: "Traslado Privado Negril → MBJ & Regreso", items: ["Recogida privada en hotel con 4 horas de margen hacia el aeropuerto MBJ."] }
+        ],
+        stops: [
+          { n: 1, name: "Aeropuerto MBJ", desc: "Llegada + escritorio JUTA", lat: 18.5037, lng: -77.9134, color: "#047857" },
+          { n: 2, name: "CocoLaPalm Resort", desc: "Seven Mile Beach (4N)", lat: 18.2995, lng: -78.3401, color: "#10b981" },
+          { n: 3, name: "Rick's Café / West End", desc: "Acantilados y catamarán", lat: 18.2504, lng: -78.3627, color: "#ca8a04" }
+        ]
+      }
+    ];
+
+    const AUDIT_ITEMS = [
+      { title: "1. Fiebre Amarilla + Escala en Panamá", status: "PASS", desc: "Jamaica exige certificado internacional de fiebre amarilla para colombianos (>=10 días antes) y aplica igualmente si haces escala en Panamá (PTY)." },
+      { title: "2. Formulario Electrónico C5 gratuito", status: "PASS", desc: "Se diligencia únicamente en enterjamaica.gov.jm (gratis, genera QR obligatorio). Se advierte evitar páginas de terceros que cobran gestión." },
+      { title: "3. Conducción a la izquierda evitada", status: "PASS", desc: "En lugar de alquilar auto (conducción por izquierda y carreteras angostas), Op. 1 y 2 usan Knutsford Express ($22–25/tramo) y taxis oficiales." },
+      { title: "4. Mito de JUTA '$25/persona' corregido", status: "PASS", desc: "Las tarifas de $20–25 USD/persona aplican solo en grupos de 4+ viajeros. Para 2 adultos, el traslado privado real MBJ↔Negril es ~$100–120 USD por trayecto ($220 RT en Op. 3)." },
+      { title: "5. Temporada seca de enero verificada", status: "PASS", desc: "Enero ofrece 28–30 °C, mar a 27 °C y 8–9 h de sol diario (especialmente seco en Negril); posibles lloviznas cortas en la montaña/Ocho Ríos." },
+      { title: "6. Estrategia MBJ vs. KIN transparente", status: "PASS", desc: "KIN ahorra ~$200 USD en vuelos (ideal para Ocho Ríos/Kingston). Si el objetivo es Negril, aterrizar en MBJ evita hasta 9 h totales de carretera." },
+      { title: "7. Equipaje 10 kg en Copa Economy Basic", status: "PASS", desc: "Copa Airlines opera diario PTY↔MBJ y PTY↔KIN e incluye 1 carry-on de 10 kg gratis + artículo personal en la tarifa más económica." },
+      { title: "8. Cuadre matemático dinámico", status: "PASS", desc: "Todos los totales en tarjetas, Chart.js, banner de detalle y tabla Costos y Links se calculan dinámicamente sumando vuelo + rubros terrestres." }
+    ];
+
+    const CHECKLIST = [
+      "Verificar pasaporte vigente (&ge;6 meses al ingreso) y páginas libres.",
+      "Vacuna Fiebre Amarilla aplicada al menos 10 días antes del 12 ene 2027 (físico/digital).",
+      "Llenar gratis el Formulario Electrónico C5 en enterjamaica.gov.jm y guardar el QR.",
+      "Diligenciar Check-Mig de Migración Colombia (72h a 1h antes de salir y regresar).",
+      "Confirmar tiquete de salida, reserva hotelera pagada/confirmada y soporte financiero.",
+      "Llevar zapatos acuáticos si vas a Dunn's River Falls o Blue Hole (ahorras alquiler).",
+      "Revisar horarios de Knutsford Express y reservar asientos con anticipación en enero.",
+      "Portar dólares en billetes pequeños (bien aceptados junto con JMD) y protector solar reef-safe."
+    ];
+
+    const OFFICIAL_LINKS = [
+      { label: "Formulario C5 Oficial (gratis)", url: "https://enterjamaica.gov.jm" },
+      { label: "Check-Mig Colombia (gratis)", url: "https://apps.migracioncolombia.gov.co/pre-registro/" },
+      { label: "Visit Jamaica (oficial)", url: "https://www.visitjamaica.com/" },
+      { label: "Knutsford Express", url: "https://www.knutsfordexpress.com/" },
+      { label: "Dunn's River Falls", url: "https://www.dunnsriverfallsja.com/" },
+      { label: "Bob Marley Museum", url: "https://www.bobmarleymuseum.com/" },
+      { label: "Doctor's Cave Beach", url: "https://www.doctorscavebathingclub.com/" },
+      { label: "Luminous Lagoon", url: "https://www.glisteningwaters.com/" }
+    ];
+
+    // =========================================================================
+    // STATE & FORMATTERS
+    // =========================================================================
+    const state = {
+      origin: "CLO",
+      tier: "copa",
+      currency: "COP",
+      selectedOptionId: 1,
+      activeTab: "itinerary",
+      headerVisible: true,
+      auditOpen: false,
+      mapStyle: "street",
+      checklist: new Set()
+    };
+
+    let chartInstance = null;
+    let mapInstance = null;
+    let tileLayer = null;
+    let markersLayer = null;
+
+    function fmtUSD(usd) {
+      const val = Math.round(usd * RATES[state.currency]);
+      if (state.currency === "COP") return "COP " + val.toLocaleString("es-CO");
+      if (state.currency === "JMD") return "J$" + val.toLocaleString("en-US") + " JMD";
+      return "$" + val.toLocaleString("en-US") + " USD";
+    }
+
+    function fmtPair(usd) {
+      if (state.currency === "USD") return "COP " + Math.round(usd * RATES.COP).toLocaleString("es-CO");
+      return "$" + Math.round(usd).toLocaleString("en-US") + " USD";
+    }
+
+    function getFlight(opt) {
+      return FLIGHT_DATA[opt.flightKey][state.origin][state.tier];
+    }
+
+    function getOptionTotals(opt) {
+      const flight = getFlight(opt);
+      const sums = { Vuelos: flight.total, Hospedaje: 0, Transporte: 0, "Tours y Tasas": 0, "Alimentación": 0 };
+      opt.costs.forEach(c => { sums[c.cat] = (sums[c.cat] || 0) + c.usd; });
+      const total = Object.values(sums).reduce((a, b) => a + b, 0);
+      return { sums, total, flight };
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      document.getElementById("toast-msg").textContent = msg;
+      toast.style.display = "flex";
+      setTimeout(() => { toast.style.display = "none"; }, 2600);
+    }
+
+    // =========================================================================
+    // HEADER & CONTROLS
+    // =========================================================================
+    function syncControlButtons() {
+      const activeCls = "bg-slate-900 text-white shadow-sm";
+      const inactiveCls = "text-slate-600 hover:text-slate-900";
+
+      ["PEI", "CLO"].forEach(o => {
+        const d = document.getElementById("btn-origin-" + o);
+        const m = document.getElementById("m-origin-" + o);
+        d.className = "px-2.5 py-1.5 text-xs font-semibold rounded-md transition " + (state.origin === o ? activeCls : inactiveCls);
+        m.className = "py-1.5 text-xs font-semibold rounded-md transition " + (state.origin === o ? activeCls : inactiveCls);
+      });
+      ["copa", "alt"].forEach(t => {
+        const d = document.getElementById("btn-tier-" + t);
+        const m = document.getElementById("m-tier-" + t);
+        d.className = "px-2.5 py-1.5 text-xs font-semibold rounded-md transition " + (state.tier === t ? activeCls : inactiveCls);
+        m.className = "py-1.5 text-xs font-semibold rounded-md transition " + (state.tier === t ? activeCls : inactiveCls);
+      });
+      ["COP", "USD", "JMD"].forEach(c => {
+        const d = document.getElementById("btn-curr-" + c);
+        const m = document.getElementById("m-curr-" + c);
+        d.className = "px-2.5 py-1.5 text-xs font-semibold rounded-md transition " + (state.currency === c ? activeCls : inactiveCls);
+        m.className = "py-1.5 text-xs font-semibold rounded-md transition " + (state.currency === c ? activeCls : inactiveCls);
+      });
+
+      document.getElementById("mobile-pill-summary").textContent = state.origin + " · " + state.currency;
+      document.getElementById("float-pill-label").textContent = state.origin + " · " + state.currency;
+    }
+
+    function setHeaderVisible(visible) {
+      state.headerVisible = visible;
+      const header = document.getElementById("top-header");
+      const shell = document.getElementById("app-shell");
+      const restore = document.getElementById("btn-show-header");
+      if (visible) {
+        header.style.display = "block";
+        restore.style.display = "none";
+        shell.style.paddingTop = header.offsetHeight + "px";
+      } else {
+        header.style.display = "none";
+        restore.style.display = "inline-flex";
+        shell.style.paddingTop = "0px";
+      }
+    }
+
+    // =========================================================================
+    // VIEW 1 RENDERERS
+    // =========================================================================
+    function renderCompareView() {
+      const bestFlight = Math.min(...OPTIONS.map(o => getFlight(o).total));
+      document.getElementById("hero-best-flight").textContent = fmtUSD(bestFlight);
+
+      document.querySelectorAll("[data-flight-ref]").forEach(el => {
+        el.textContent = fmtUSD(Number(el.getAttribute("data-flight-ref")));
+      });
+
+      const container = document.getElementById("cards-container");
+      container.innerHTML = OPTIONS.map(opt => {
+        const { sums, total, flight } = getOptionTotals(opt);
+        return `
+          <article class="bg-white rounded-2xl border ${opt.id === 1 ? "border-emerald-400 ring-1 ring-emerald-200" : "border-slate-200"} shadow-sm hover:shadow-md overflow-hidden flex flex-col transition">
+            <div class="relative h-44 ${opt.fallbackClass}">
+              <img src="${opt.img}" alt="${opt.title}" class="w-full h-full object-cover" onerror="this.style.display='none'" />
+              <div class="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-900/25 to-transparent"></div>
+              <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[11px] font-bold border ${opt.badgeClass}">${opt.badge}</span>
+              <div class="absolute bottom-3 left-4 right-4 text-white">
+                <div class="text-[11px] font-semibold text-emerald-200">${opt.dates}</div>
+                <h3 class="text-lg font-extrabold leading-snug">${opt.title}</h3>
+              </div>
+            </div>
+            <div class="p-5 flex-1 flex flex-col justify-between space-y-4">
+              <div class="space-y-3">
+                <p class="text-xs text-slate-600 leading-relaxed">${opt.subtitle}</p>
+                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-baseline justify-between gap-2">
+                  <div>
+                    <div class="text-[10px] uppercase tracking-wider text-slate-500 font-bold">Total 2 adultos (${state.origin})</div>
+                    <div class="text-xl font-extrabold text-slate-900">${fmtUSD(total)}</div>
+                    <div class="text-[11px] text-slate-500">${fmtPair(total)}</div>
+                  </div>
+                  <div class="text-right">
+                    <div class="text-xs font-bold text-emerald-700">${fmtUSD(total / 2)} / p</div>
+                    <div class="text-[10px] text-slate-500">Vuelos: ${fmtUSD(flight.total)}</div>
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 gap-1.5 text-[11px] text-slate-600">
+                  <div class="bg-slate-50 rounded-lg px-2.5 py-1.5">Hospedaje: <strong class="text-slate-800">${fmtUSD(sums.Hospedaje)}</strong></div>
+                  <div class="bg-slate-50 rounded-lg px-2.5 py-1.5">Tours/Tasas: <strong class="text-slate-800">${fmtUSD(sums["Tours y Tasas"])}</strong></div>
+                  <div class="bg-slate-50 rounded-lg px-2.5 py-1.5">Transporte: <strong class="text-slate-800">${fmtUSD(sums.Transporte)}</strong></div>
+                  <div class="bg-slate-50 rounded-lg px-2.5 py-1.5">Comidas: <strong class="text-slate-800">${fmtUSD(sums["Alimentación"])}</strong></div>
+                </div>
+                <ul class="space-y-1.5 text-xs text-slate-700">
+                  ${opt.highlights.map(h => `<li class="flex items-start gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-600 mt-0.5 shrink-0"></i><span>${h}</span></li>`).join("")}
+                </ul>
+              </div>
+              <button type="button" onclick="openDetail(${opt.id})" class="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition">
+                <span>Ver detalle completo</span>
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      renderChart();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderChart() {
+      const canvas = document.getElementById("costChart");
+      if (!canvas || !window.Chart) return;
+      const mult = RATES[state.currency];
+      const labels = OPTIONS.map(o => `Op. ${o.id} (${o.id === 2 ? "KIN 7D" : o.id === 3 ? "MBJ 5D" : "MBJ 7D"})`);
+      const cats = [
+        { key: "Vuelos", color: "#047857" },
+        { key: "Hospedaje", color: "#0284c7" },
+        { key: "Transporte", color: "#f59e0b" },
+        { key: "Tours y Tasas", color: "#8b5cf6" },
+        { key: "Alimentación", color: "#f97316" }
+      ];
+      const datasets = cats.map(c => ({
+        label: c.key,
+        backgroundColor: c.color,
+        borderRadius: 4,
+        data: OPTIONS.map(o => Math.round(getOptionTotals(o).sums[c.key] * mult))
+      }));
+
+      if (chartInstance) chartInstance.destroy();
+      chartInstance = new Chart(canvas, {
+        type: "bar",
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { stacked: true, grid: { display: false } },
+            y: {
+              stacked: true,
+              ticks: {
+                callback: v => state.currency === "COP"
+                  ? "$" + (v / 1e6).toFixed(1) + "M"
+                  : v.toLocaleString("en-US")
+              }
+            }
+          },
+          plugins: {
+            legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } },
+            tooltip: {
+              callbacks: {
+                label: ctx => `${ctx.dataset.label}: ${ctx.raw.toLocaleString(state.currency === "COP" ? "es-CO" : "en-US")} ${state.currency}`
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function renderAudit() {
+      document.getElementById("audit-grid").innerHTML = AUDIT_ITEMS.map(item => `
+        <div class="rounded-xl bg-slate-800/80 border border-slate-700 p-4 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-xs sm:text-sm font-bold text-white">${item.title}</h3>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 shrink-0">${item.status}</span>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed">${item.desc}</p>
+        </div>
+      `).join("");
+    }
+
+    function renderChecklist() {
+      document.getElementById("checklist-items").innerHTML = CHECKLIST.map((txt, idx) => {
+        const checked = state.checklist.has(idx);
+        return `
+          <label class="flex items-start gap-3 p-3 rounded-xl border ${checked ? "bg-emerald-50 border-emerald-200" : "bg-slate-50 border-slate-200"} cursor-pointer transition">
+            <input type="checkbox" ${checked ? "checked" : ""} onchange="toggleCheck(${idx})" class="mt-0.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+            <span class="text-xs sm:text-sm ${checked ? "line-through text-slate-500" : "text-slate-800"}">${txt}</span>
+          </label>
+        `;
+      }).join("");
+      const pct = Math.round((state.checklist.size / CHECKLIST.length) * 100);
+      document.getElementById("checklist-bar").style.width = pct + "%";
+      document.getElementById("checklist-pct").textContent = `${state.checklist.size}/${CHECKLIST.length}`;
+    }
+
+    window.toggleCheck = function(idx) {
+      if (state.checklist.has(idx)) state.checklist.delete(idx);
+      else state.checklist.add(idx);
+      renderChecklist();
+    };
+
+    // =========================================================================
+    // VIEW 2 DETAIL RENDERERS
+    // =========================================================================
+    window.openDetail = function(optId) {
+      state.selectedOptionId = optId;
+      document.getElementById("view-compare").style.display = "none";
+      document.getElementById("view-detail").style.display = "block";
+      renderDetailView();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    function backToCompare() {
+      document.getElementById("view-detail").style.display = "none";
+      document.getElementById("view-compare").style.display = "block";
+      renderCompareView();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function setSubTab(tab) {
+      state.activeTab = tab;
+      ["itinerary", "map", "costs"].forEach(t => {
+        const btn = document.getElementById("subtab-btn-" + t);
+        const panel = document.getElementById("panel-" + t);
+        const isActive = tab === t;
+        btn.className = "flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition " +
+          (isActive ? "bg-emerald-600 text-white shadow-sm" : "text-slate-600 hover:bg-slate-100");
+        panel.style.display = isActive ? "block" : "none";
+      });
+      if (tab === "map") {
+        setTimeout(() => { initOrUpdateMap(); if (mapInstance) mapInstance.invalidateSize(); }, 100);
+      }
+    }
+
+    function renderDetailView() {
+      const opt = OPTIONS.find(o => o.id === state.selectedOptionId) || OPTIONS[0];
+      const { sums, total, flight } = getOptionTotals(opt);
+
+      [1, 2, 3].forEach(id => {
+        const btn = document.getElementById("detail-switch-" + id);
+        btn.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition " +
+          (id === opt.id ? "bg-slate-900 text-white shadow-sm" : "text-slate-600 hover:text-slate-900");
+      });
+
+      document.getElementById("detail-hero-card").innerHTML = `
+        <div class="relative p-5 sm:p-6 ${opt.fallbackClass} text-white">
+          <div class="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-900/75 to-slate-900/50"></div>
+          <div class="relative flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="space-y-1.5">
+              <span class="inline-flex px-2.5 py-1 rounded-full text-[11px] font-bold bg-white/15 border border-white/25">${opt.badge}</span>
+              <h2 class="text-xl sm:text-2xl font-extrabold">${opt.title}</h2>
+              <p class="text-xs sm:text-sm text-slate-200">${opt.dates} · Origen/Regreso: ${state.origin} · 2 adultos (1 hab. privada)</p>
+            </div>
+            <div class="bg-white/10 backdrop-blur border border-white/20 rounded-xl p-3.5 text-left md:text-right shrink-0">
+              <div class="text-[10px] uppercase tracking-wider text-emerald-200 font-bold">Total Estimado (2 adultos)</div>
+              <div class="text-2xl font-extrabold">${fmtUSD(total)}</div>
+              <div class="text-xs text-slate-200">${fmtUSD(total / 2)} / persona · ${fmtPair(total)}</div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("detail-flight-box").innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="space-y-1">
+            <div class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-700">
+              <i data-lucide="plane" class="w-4 h-4"></i>
+              <span>Vuelos seleccionados · ${state.origin} · ${flight.route}</span>
+            </div>
+            <div class="text-sm sm:text-base font-extrabold text-slate-900">${flight.carrier}</div>
+            <p class="text-xs text-slate-600">${flight.duration} · ${flight.bag} · Total 2 adultos: <strong>${fmtUSD(flight.total)}</strong></p>
+          </div>
+          <div class="flex flex-wrap gap-2 shrink-0">
+            <a href="${flight.url}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
+              <span>Verificar en Google Flights</span>
+              <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+            </a>
+            <a href="https://www.copaair.com/es-co/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-bold transition">
+              <span>Copa Airlines</span>
+              <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+            </a>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("timeline-container").innerHTML = opt.timeline.map(d => `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+          <div class="flex flex-wrap items-center gap-2 mb-2.5">
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-extrabold">${d.day}</span>
+            <h4 class="text-sm sm:text-base font-bold text-slate-900">${d.title}</h4>
+          </div>
+          <ul class="space-y-1.5 text-xs sm:text-sm text-slate-700">
+            ${d.items.map(it => `<li class="flex items-start gap-2"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mt-1.5 shrink-0"></span><span>${it}</span></li>`).join("")}
+          </ul>
+        </div>
+      `).join("");
+
+      document.getElementById("hotels-container").innerHTML = opt.hotels.map(h => `
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="text-[11px] font-bold text-emerald-700 uppercase tracking-wider">${h.city}</div>
+              <div class="text-sm font-extrabold text-slate-900">${h.name}</div>
+            </div>
+            <span class="text-xs font-extrabold text-slate-900 shrink-0">${fmtUSD(h.totalUSD)}</span>
+          </div>
+          <p class="text-xs text-slate-600">${h.type} · ${h.note}</p>
+          <a href="${h.url}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 hover:underline">
+            <span>Ver disponibilidad</span>
+            <i data-lucide="external-link" class="w-3 h-3"></i>
+          </a>
+        </div>
+      `).join("");
+
+      document.getElementById("food-container").innerHTML = `
+        <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 leading-relaxed">${opt.foodNote}</div>
+        <ul class="space-y-2 text-xs sm:text-sm text-slate-700">
+          ${opt.foodTips.map(t => `<li class="flex items-start gap-2"><i data-lucide="sparkles" class="w-4 h-4 text-amber-500 mt-0.5 shrink-0"></i><span>${t}</span></li>`).join("")}
+        </ul>
+      `;
+
+      document.getElementById("costs-summary-cards").innerHTML = Object.entries(sums).map(([k, v]) => `
+        <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+          <div class="text-[10px] uppercase tracking-wider font-bold text-slate-500">${k}</div>
+          <div class="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">${fmtUSD(v)}</div>
+        </div>
+      `).join("");
+
+      const allRows = [
+        { cat: "Vuelos", item: `${flight.route} ida y vuelta (${state.origin}) · ${flight.bag}`, provider: flight.carrier, usd: flight.total, url: flight.url },
+        ...opt.costs
+      ];
+      document.getElementById("costs-table-body").innerHTML = allRows.map(r => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-4 py-3">
+            <span class="inline-block px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-bold uppercase mr-1.5">${r.cat}</span>
+            <span class="font-medium text-slate-900">${r.item}</span>
+          </td>
+          <td class="px-4 py-3 text-slate-600">${r.provider}</td>
+          <td class="px-4 py-3 text-right font-bold text-slate-900 whitespace-nowrap">${fmtUSD(r.usd)}</td>
+          <td class="px-4 py-3 text-right whitespace-nowrap">
+            ${r.url ? `<a href="${r.url}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-emerald-700 hover:underline font-bold text-xs"><span>Abrir</span><i data-lucide="external-link" class="w-3 h-3"></i></a>` : `<span class="text-slate-400 text-xs">Genérico</span>`}
+          </td>
+        </tr>
+      `).join("");
+
+      document.getElementById("costs-total-pill").textContent = fmtUSD(total);
+      document.getElementById("costs-table-total").textContent = fmtUSD(total);
+      document.getElementById("costs-table-pp").textContent = fmtUSD(total / 2) + " / persona";
+
+      document.getElementById("official-links-box").innerHTML = `
+        <h4 class="text-xs font-extrabold uppercase tracking-wider text-emerald-900">Portales Oficiales de Trámites y Proveedores</h4>
+        <div class="flex flex-wrap gap-2">
+          ${OFFICIAL_LINKS.map(l => `<a href="${l.url}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-emerald-200 hover:border-emerald-400 text-emerald-800 text-xs font-bold transition"><span>${l.label}</span><i data-lucide="external-link" class="w-3 h-3"></i></a>`).join("")}
+        </div>
+      `;
+
+      setSubTab(state.activeTab);
+      if (state.activeTab === "map") initOrUpdateMap();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // =========================================================================
+    // LEAFLET MAP (Esri ArcGIS Tiles, no API key)
+    // =========================================================================
+    function setMapTiles() {
+      if (!mapInstance) return;
+      if (tileLayer) mapInstance.removeLayer(tileLayer);
+      const url = state.mapStyle === "sat"
+        ? "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+        : "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}";
+      tileLayer = L.tileLayer(url, { attribution: "Tiles &copy; Esri ArcGIS", maxZoom: 17 }).addTo(mapInstance);
+
+      ["street", "sat"].forEach(s => {
+        const b = document.getElementById("map-style-" + s);
+        b.className = "px-3 py-1 rounded-md font-semibold transition " +
+          (state.mapStyle === s ? "bg-slate-900 text-white" : "text-slate-600 hover:text-slate-900");
+      });
+    }
+
+    function initOrUpdateMap() {
+      const opt = OPTIONS.find(o => o.id === state.selectedOptionId) || OPTIONS[0];
+      if (!mapInstance) {
+        mapInstance = L.map("trip-map").setView([18.25, -77.5], 8);
+        setMapTiles();
+        markersLayer = L.layerGroup().addTo(mapInstance);
+      }
+      markersLayer.clearLayers();
+      const coords = [];
+      opt.stops.forEach(s => {
+        const icon = L.divIcon({
+          className: "",
+          html: `<div class="custom-pin" style="background:${s.color};">${s.n}</div>`,
+          iconSize: [28, 28],
+          iconAnchor: [14, 14]
+        });
+        L.marker([s.lat, s.lng], { icon }).bindPopup(`<strong>${s.n}. ${s.name}</strong><br/><span style="font-size:12px;">${s.desc}</span>`).addTo(markersLayer);
+        coords.push([s.lat, s.lng]);
+      });
+      if (coords.length > 1) {
+        L.polyline(coords, { color: "#047857", weight: 3, dashArray: "6,8", opacity: 0.85 }).addTo(markersLayer);
+        mapInstance.fitBounds(coords, { padding: [36, 36] });
+      }
+
+      document.getElementById("map-stops-list").innerHTML = opt.stops.map(s => `
+        <button type="button" onclick="focusStop(${s.lat}, ${s.lng})" class="text-left p-3 rounded-xl bg-white hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 shadow-sm flex items-center gap-3 transition">
+          <div class="w-7 h-7 rounded-full text-white text-xs font-bold flex items-center justify-center shrink-0" style="background:${s.color};">${s.n}</div>
+          <div class="min-w-0">
+            <div class="text-xs font-extrabold text-slate-900 truncate">${s.name}</div>
+            <div class="text-[11px] text-slate-500 truncate">${s.desc}</div>
+          </div>
+        </button>
+      `).join("");
+    }
+
+    window.focusStop = function(lat, lng) {
+      if (mapInstance) mapInstance.setView([lat, lng], 12, { animate: true });
+    };
+
+    // =========================================================================
+    // SHARE SUMMARY
+    // =========================================================================
+    function copySummary() {
+      const lines = [
+        `Jamaica · 12–18 Ene 2027 (2 adultos · Origen/Regreso ${state.origin})`,
+        `Tarifa aérea: ${state.tier === "copa" ? "Copa vía PTY" : "Mixta / SDQ·BOG"} · Datos 22 dic 2026`,
+        ""
+      ];
+      OPTIONS.forEach(o => {
+        const { total } = getOptionTotals(o);
+        lines.push(`• Op. ${o.id} - ${o.title}: ${fmtUSD(total)} (${fmtUSD(total / 2)}/p)`);
+      });
+      const text = lines.join("\n");
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast("Resumen copiado al portapapeles")).catch(() => showToast("Copia manual no permitida en este navegador"));
+      } else {
+        showToast("Resumen listo para compartir");
+      }
+    }
+
+    // =========================================================================
+    // INIT
+    // =========================================================================
+    window.addEventListener("DOMContentLoaded", () => {
+      ["PEI", "CLO"].forEach(o => {
+        document.getElementById("btn-origin-" + o).addEventListener("click", () => { state.origin = o; syncControlButtons(); renderCompareView(); if (document.getElementById("view-detail").style.display === "block") renderDetailView(); });
+        document.getElementById("m-origin-" + o).addEventListener("click", () => { state.origin = o; syncControlButtons(); renderCompareView(); if (document.getElementById("view-detail").style.display === "block") renderDetailView(); });
+      });
+      ["copa", "alt"].forEach(t => {
+        document.getElementById("btn-tier-" + t).addEventListener("click", () => { state.tier = t; syncControlButtons(); renderCompareView(); if (document.getElementById("view-detail").style.display === "block") renderDetailView(); });
+        document.getElementById("m-tier-" + t).addEventListener("click", () => { state.tier = t; syncControlButtons(); renderCompareView(); if (document.getElementById("view-detail").style.display === "block") renderDetailView(); });
+      });
+      ["COP", "USD", "JMD"].forEach(c => {
+        document.getElementById("btn-curr-" + c).addEventListener("click", () => { state.currency = c; syncControlButtons(); renderCompareView(); if (document.getElementById("view-detail").style.display === "block") renderDetailView(); });
+        document.getElementById("m-curr-" + c).addEventListener("click", () => { state.currency = c; syncControlButtons(); renderCompareView(); if (document.getElementById("view-detail").style.display === "block") renderDetailView(); });
+      });
+
+      document.getElementById("btn-hide-header").addEventListener("click", () => setHeaderVisible(false));
+      document.getElementById("btn-hide-header-mobile").addEventListener("click", () => setHeaderVisible(false));
+      document.getElementById("btn-show-header").addEventListener("click", () => setHeaderVisible(true));
+      document.getElementById("btn-mobile-controls").addEventListener("click", () => {
+        const panel = document.getElementById("mobile-controls-panel");
+        panel.style.display = panel.style.display === "none" ? "block" : "none";
+        if (state.headerVisible) document.getElementById("app-shell").style.paddingTop = document.getElementById("top-header").offsetHeight + "px";
+      });
+
+      document.getElementById("btn-share").addEventListener("click", copySummary);
+      document.getElementById("m-btn-share").addEventListener("click", copySummary);
+      document.getElementById("btn-brand-home").addEventListener("click", backToCompare);
+      document.getElementById("btn-back-compare").addEventListener("click", backToCompare);
+
+      [1, 2, 3].forEach(id => {
+        document.getElementById("detail-switch-" + id).addEventListener("click", () => openDetail(id));
+      });
+      document.getElementById("subtab-btn-itinerary").addEventListener("click", () => setSubTab("itinerary"));
+      document.getElementById("subtab-btn-map").addEventListener("click", () => setSubTab("map"));
+      document.getElementById("subtab-btn-costs").addEventListener("click", () => setSubTab("costs"));
+
+      document.getElementById("map-style-street").addEventListener("click", () => { state.mapStyle = "street"; setMapTiles(); });
+      document.getElementById("map-style-sat").addEventListener("click", () => { state.mapStyle = "sat"; setMapTiles(); });
+
+      document.getElementById("btn-toggle-audit").addEventListener("click", () => {
+        state.auditOpen = !state.auditOpen;
+        document.getElementById("audit-body").style.display = state.auditOpen ? "block" : "none";
+        document.getElementById("btn-toggle-audit").setAttribute("aria-expanded", String(state.auditOpen));
+        document.getElementById("audit-toggle-label").textContent = state.auditOpen ? "Ocultar auditoría" : "Ver auditoría completa";
+      });
+
+      syncControlButtons();
+      setHeaderVisible(true);
+      renderAudit();
+      renderChecklist();
+      renderCompareView();
+    });
+  </script>
+</body>
+</html>

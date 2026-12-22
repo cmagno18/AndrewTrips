@@ -17,6 +17,12 @@
     .trip-fallback-1 {
       background: linear-gradient(135deg, #0369a1 0%, #38bdf8 55%, #e0f2fe 100%);
     }
+    .trip-fallback-2 {
+      background: linear-gradient(135deg, #0c4a6e 0%, #0891b2 55%, #f97316 100%);
+    }
+    .trip-fallback-3 {
+      background: linear-gradient(135deg, #064e3b 0%, #059669 55%, #ca8a04 100%);
+    }
     html { scroll-behavior: smooth; }
   </style>
 </head>
@@ -53,11 +59,11 @@
       <div class="mt-6 grid grid-cols-3 gap-2.5 sm:gap-4 max-w-xl">
         <div class="bg-white/10 backdrop-blur border border-white/15 rounded-xl p-3">
           <div class="text-[10px] sm:text-[11px] uppercase tracking-wider text-sky-200 font-semibold">Viajes</div>
-          <div id="stat-trips" class="text-lg sm:text-2xl font-extrabold mt-0.5">1</div>
+          <div id="stat-trips" class="text-lg sm:text-2xl font-extrabold mt-0.5">3</div>
         </div>
         <div class="bg-white/10 backdrop-blur border border-white/15 rounded-xl p-3">
           <div class="text-[10px] sm:text-[11px] uppercase tracking-wider text-sky-200 font-semibold">Rutas Analizadas</div>
-          <div id="stat-options" class="text-lg sm:text-2xl font-extrabold mt-0.5">3</div>
+          <div id="stat-options" class="text-lg sm:text-2xl font-extrabold mt-0.5">9</div>
         </div>
         <div class="bg-white/10 backdrop-blur border border-white/15 rounded-xl p-3">
           <div class="text-[10px] sm:text-[11px] uppercase tracking-wider text-amber-200 font-semibold">Actualizado</div>
@@ -117,6 +123,48 @@
     // TRIPS DIRECTORY DATA (Add new trips here; newest first)
     // =========================================================================
     const TRIPS = [
+      {
+        id: "jamaica-ene-2027",
+        title: "Jamaica",
+        subtitle: "Temporada Seca · Montego Bay, Negril, Ocho Ríos y Kingston",
+        country: "Jamaica",
+        dates: "12 – 18 Ene 2027",
+        duration: "5 a 7 días",
+        travelers: "2 adultos",
+        origin: "PEI / CLO",
+        optionsCount: 3,
+        minTotalCOP: 9945520,
+        minTotalUSD: 2920,
+        badge: "Verificado · 3 Opciones",
+        badgeClass: "bg-emerald-100 text-emerald-800 border-emerald-200",
+        status: "Listo para revisar",
+        updated: "Dic 2026",
+        href: "./jamaica_ene_2027.html",
+        img: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/Seven_Mile_Beach_Negril_Jamaica.jpg/1280px-Seven_Mile_Beach_Negril_Jamaica.jpg",
+        fallbackClass: "trip-fallback-3",
+        tags: ["Negril", "Montego Bay", "Ocho Ríos", "Luminous Lagoon", "Habitación privada"]
+      },
+      {
+        id: "aruba-curazao-ene-2027",
+        title: "Aruba & Curazao",
+        subtitle: "Multi-City Open-Jaw · Eagle Beach, Willemstad, Cas Abao y Klein Curaçao",
+        country: "Aruba y Curazao",
+        dates: "12 – 18 Ene 2027",
+        duration: "5 a 7 días",
+        travelers: "2 adultos",
+        origin: "PEI / CLO",
+        optionsCount: 3,
+        minTotalCOP: 10030670,
+        minTotalUSD: 2945,
+        badge: "Verificado · 3 Opciones",
+        badgeClass: "bg-cyan-100 text-cyan-800 border-cyan-200",
+        status: "Listo para revisar",
+        updated: "Dic 2026",
+        href: "./aruba_curazao_ene_2027.html",
+        img: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/Eagle_Beach_Aruba_Fofoti_Tree.jpg/1280px-Eagle_Beach_Aruba_Fofoti_Tree.jpg",
+        fallbackClass: "trip-fallback-2",
+        tags: ["Aruba", "Curazao", "Eagle Beach", "Klein Curaçao", "Habitación privada"]
+      },
       {
         id: "bolivia-uyuni-2027",
         title: "Bolivia & Salar de Uyuni",
