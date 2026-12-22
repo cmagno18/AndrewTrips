@@ -1,0 +1,63 @@
+# Blueprint UI Mobile-First (Páginas de Viaje)
+
+Referencia técnica basada en `bolivia_uyuni_2027.html` para mantener consistencia visual, estructural y funcional entre todos los viajes de `AndrewTrips`.
+
+## 1. Stack técnico exacto (HTML autocontenido)
+
+- **Fuente:** Google Fonts `Inter` (`wght@400;500;600;700;800`).
+- **Estilos:** Tailwind CSS `3.4.17` (`https://cdn.tailwindcss.com/3.4.17`).
+- **Mapas:** Leaflet `1.9.4` (`https://unpkg.com/leaflet@1.9.4/dist/leaflet.css` y `leaflet.js`) con tiles Esri ArcGIS sin API key:
+  - Callejero: `https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}`
+  - Satelital: `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}`
+- **Gráficas:** Chart.js `4.4.1` (`https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js`).
+- **Iconos:** Lucide Icons `0.460.0` (`https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js`).
+
+## 2. Shell global y barra superior ocultable
+
+- `<body>` siempre con clase `overflow-x-hidden` (cero scroll horizontal en móvil y escritorio).
+- **Barra superior fija (`#top-header`):**
+  - Incluye enlace **`Mis Viajes`** apuntando a `./index.html`.
+  - Controles de origen (ej. PEI / CLO), tipo de conexión aérea, selector de moneda (`COP`, `USD` y moneda local), botón `Copiar resumen` y botón `Ocultar`.
+  - Versión móvil compacta en una sola fila con panel desplegable (`#mobile-controls-panel`).
+- **Colapso sin franja blanca:**
+  - Al ocultar `#top-header`, pasa a `display: none` y `#app-shell` cambia `padding-top` a `0px`.
+  - Se muestra la píldora flotante de alto contraste `#btn-show-header` fijada en la **esquina superior derecha** (`top-2.5 right-3`) con el texto `Mostrar barra` para restaurar en 1 toque.
+- **Notificación `#toast`:** confirmación breve al copiar el resumen.
+
+## 3. Navegación unificada en 2 vistas
+
+### Vista 1: Comparador (`#view-compare`)
+
+1. **Hero principal:**
+   - Enlace visible **`Volver a Mis Viajes`** apuntando a `./index.html` (sigue accesible aunque `#top-header` esté oculto).
+   - Badge de verificación con fecha explícita: **`Datos verificados el DD mes AAAA`** (o `Tarifas en vivo DD Mes AAAA`).
+   - Título, resumen de parámetros (pasajeros, fechas, habitaciones/baños) y tira de 4 macro-indicadores (mejor tarifa aérea, tasas de cambio, clima/temporada).
+2. **Comparador de opciones (`#comparador`):**
+   - De 2 a 3 tarjetas comparativas con **1 solo botón principal** (`Ver detalle completo`).
+   - Toggles opcionales de ajustes (si aplican al destino).
+   - Gráfica comparativa de presupuesto total con Chart.js (`<canvas id="costChart">`).
+3. **Validación de ventanas y aeropuertos alternos (`#analisis-rutas`):**
+   - Etiqueta explícita visible indicando **"Solo vuelos (N personas)"** (o `"SOLO de vuelos"`).
+   - Formato numérico uniforme en el separador de miles en toda la página.
+   - Enlaces directos verificados a las búsquedas de aeropuertos/ventanas comparadas.
+4. **Auditoría del Árbitro Adversarial (`#arbitro`):**
+   - **Colapsada por defecto** (`#audit-body` con `style="display: none;"`, `aria-expanded="false"` en `#btn-toggle-audit`).
+   - Botón mostrar/ocultar (`#btn-toggle-audit`) que alterna la visibilidad del grid de pruebas (`#audit-grid`).
+5. **Checklist interactivo (`#checklist`):**
+   - Barra de progreso (`#checklist-bar`), contador (`#checklist-pct`) e items marcables (`#checklist-items`).
+
+### Vista 2: Detalle Unificado (`#view-detail`)
+
+- Inicia oculta (`style="display: none;"`).
+- Barra superior de detalle con botón **`Volver al Comparador`** (`#btn-back-compare`) y selector rápido de opción (`#detail-switch-1`, `#detail-switch-2`, `#detail-switch-3`).
+- Banner resumen de la opción seleccionada (`#detail-hero-card`).
+- **3 pestañas sincronizadas a la opción activa:**
+  1. **`Itinerario`** (`#subtab-btn-itinerary` → `#panel-itinerary`): cuadro de vuelos con link directo (`#detail-flight-box`), cronograma día a día (`#timeline-container`), hospedajes (con tipo de habitación/baño) y sugerencias gastronómicas genéricas.
+  2. **`Mapa`** (`#subtab-btn-map` → `#panel-map`): mapa Leaflet con ruta y paradas enfocables; ejecutar `map.invalidateSize()` (con breve `setTimeout`) cada vez que se activa la pestaña para evitar renderizado incompleto.
+  3. **`Costos y Links`** (`#subtab-btn-costs` → `#panel-costs`): desglose exacto por categoría con proveedor, valor y enlace directo verificado (alimentación con cálculo genérico diario).
+
+## 4. Resiliencia visual y datos
+
+- Toda imagen remota debe incluir `onerror="this.style.display='none'"` sobre un contenedor con clase CSS de gradiente de respaldo (`hero-fallback`, `card-img-fallback-*`).
+- Todo enlace externo debe abrir con `target="_blank" rel="noopener noreferrer"`.
+- No inventar tarifas, horarios, coordenadas GPS ni URLs.
