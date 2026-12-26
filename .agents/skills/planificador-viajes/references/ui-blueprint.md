@@ -60,10 +60,15 @@ Referencia técnica basada en `bolivia_uyuni_2027.html` para mantener consistenc
 - Inicia oculta (`style="display: none;"`).
 - Barra superior de detalle con botón **`Volver al Comparador`** (`#btn-back-compare`) y selector rápido de opción (`#detail-switch-1`, `#detail-switch-2`, `#detail-switch-3`).
 - Banner resumen de la opción seleccionada (`#detail-hero-card`) **incluyendo imagen de fondo real verificada (`<img src="${opt.img}" ...>`)** sobre gradiente de respaldo, igual que en `bolivia_uyuni_2027.html`.
-- **3 pestañas sincronizadas a la opción activa:**
-  1. **`Itinerario`** (`#subtab-btn-itinerary` → `#panel-itinerary`): cuadro de vuelos con link directo (`#detail-flight-box`), cronograma día a día (`#timeline-container`), hospedajes (con tipo de habitación/baño) y sugerencias gastronómicas genéricas.
+- **3 pestañas sincronizadas a la opción activa (cero repetición y máximo valor):**
+  1. **`Itinerario y Reservas`** (`#subtab-btn-itinerary` → `#panel-itinerary`, etiqueta corta `Itinerario` en móvil): cuadro de vuelos con link directo (`#detail-flight-box`), cronograma día a día (`#timeline-container`) integrando en cada actividad accionable tanto su **costo** como su **botón/link directo de reserva o referencia oficial (`url`, `cta`)**, además de tarjetas de hospedajes (con tipo de habitación/baño) y sugerencias gastronómicas genéricas.
   2. **`Mapa`** (`#subtab-btn-map` → `#panel-map`): mapa Leaflet con ruta y paradas enfocables; ejecutar `map.invalidateSize()` (con breve `setTimeout`) cada vez que se activa la pestaña para evitar renderizado incompleto.
-  3. **`Costos y Links`** (`#subtab-btn-costs` → `#panel-costs`): desglose exacto por categoría con proveedor, valor y enlace directo verificado (alimentación con cálculo genérico diario).
+  3. **`Presupuesto Inteligente`** (`#subtab-btn-costs` → `#panel-costs`, etiqueta corta `Presupuesto` en móvil): **prohibido repetir la lista de ítems del itinerario.** Debe funcionar como centro financiero y de reserva estratégica con 5 bloques obligatorios:
+     - **4 KPIs financieros:** Total del grupo (y por persona), **Costo por día / persona**, **Prepagado online vs. En destino / efectivo** (montos y %), y **Diferencia vs. la opción más económica** explicando qué beneficio aporta.
+     - **Resumen ejecutivo por rubro:** barra proporcional + tabla compacta de 5 filas (`Rubro · Grupo · Por Persona · %`).
+     - **Cronograma de Reservas y Pagos:** 3 fases (`60–90+ días antes`, `10–30 días antes`, `En destino / efectivo` con monto sugerido en moneda local y enlaces críticos).
+     - **Palancas de Optimización (Ahorro y Upgrades Inteligentes):** ajustes accionables con impacto numérico real (`-$X` / `+$Y`) y enlace directo cuando aplica.
+     - **Portales Oficiales (`#official-links-box`):** accesos rápidos a trámites y proveedores clave.
 
 ## 4. Resiliencia visual y datos
 

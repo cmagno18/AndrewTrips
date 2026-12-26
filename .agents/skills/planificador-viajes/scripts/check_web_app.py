@@ -267,6 +267,11 @@ def check_trip(path: Path, verify_images: bool = False) -> tuple[list[str], list
     if "costChart" in text and not INDEX_AXIS_Y_RE.search(text):
         errors.append('La gráfica #costChart debe usar barras horizontales apiladas (indexAxis: "y").')
 
+    if "presupuesto inteligente" not in lower or "cronograma de reservas" not in lower:
+        errors.append(
+            "La pestaña de presupuesto debe incluir el diseño complementario ('Presupuesto Inteligente' y 'Cronograma de Reservas')."
+        )
+
     if verify_images:
         img_errs, img_warns = check_images_for_file(text, parser)
         errors.extend(img_errs)
